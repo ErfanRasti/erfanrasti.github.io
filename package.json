@@ -7,6 +7,7 @@
   "description": "Personal website of Erfan Rasti, built with Astro",
   "scripts": {
     "dev": "astro dev",
+    "fetch-cv": "node scripts/fetch-cv.mjs",
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
     "check": "astro check"
