@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+---
+
+<Base title="Page not found">
+  <section class="notfound">
+    <div class="container">
+      <p class="t-eyebrow">404</p>
+      <h1 class="t-display">Page not found</h1>
+      <p class="t-lead" style="margin-top:1rem">The page you're looking for has moved or never existed.</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="/"><Icon name="arrow-left" /> Back home</a>
+        <a class="btn btn--secondary" href="/projects/">Browse projects</a>
+      </div>
+    </div>
+  </section>
+</Base>

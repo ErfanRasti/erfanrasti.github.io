@@ -1,0 +1,270 @@
+---
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+import { profile } from '../data/profile';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  /** Extra JSON-LD for the page. */
+  jsonLd?: Record<string, unknown>;
+}
+
+const { title, description = profile.description, image = '/images/avatar.jpg', jsonLd } = Astro.props;
+const pageTitle = title ? `${title} · ${profile.name}` : `${profile.name} · ${profile.role}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL(image, Astro.site);
+const year = new Date().getFullYear();
+const path = Astro.url.pathname;
+
+const nav = [
+  { label: 'Bio', href: '/#top' },
+  { label: 'Highlights', href: '/#highlights' },
+  { label: 'Papers', href: '/#papers' },
+  { label: 'Experience', href: '/#experience' },
+  { label: 'Projects', href: '/#projects' },
+  { label: 'Skills', href: '/#skills' },
+  { label: 'Awards', href: '/#awards' },
+  { label: 'Description', href: '/#description' },
+  { label: 'Portfolio', href: profile.portfolio, external: true },
+  { label: 'CV', href: '/uploads/resume.pdf', external: true },
+];
+---
+
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={profile.name} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={profile.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary" />
+
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+
+    <!-- Theme before first paint: saved choice, otherwise the system setting. -->
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        d.classList.add('js');
+        var saved = null;
+        try { saved = localStorage.getItem('theme'); } catch (e) {}
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        d.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="nav" data-nav>
+      <div class="container nav__inner">
+        <a class="nav__brand" href="/" aria-label={`${profile.name}, home`}>
+          <img src="/favicon.png" alt="" width="26" height="26" />
+          {profile.name}
+        </a>
+        <nav aria-label="Main">
+          <ul class="nav__links">
+            {
+              nav.map((item) => (
+                <li>
+                  <a
+                    href={item.href}
+                    {...(item.external ? { target: '_blank', rel: 'noopener' } : {})}
+                    aria-current={!item.external && item.href === path ? 'page' : undefined}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <div class="nav__actions">
+          <button class="icon-btn" type="button" data-search-open aria-label="Search (⌘K)" title="Search (⌘K)">
+            <Icon name="search" />
+          </button>
+          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode" title="Toggle dark mode">
+            <Icon name="moon" class="icon-moon" />
+            <Icon name="sun" class="icon-sun" />
+          </button>
+          <button
+            class="icon-btn nav__menu-btn"
+            type="button"
+            data-menu-toggle
+            aria-expanded="false"
+            aria-controls="nav-sheet"
+            aria-label="Open menu"
+          >
+            <Icon name="menu" />
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="nav__sheet" id="nav-sheet" data-sheet data-open="false">
+      <ul>
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item.href} {...(item.external ? { target: '_blank', rel: 'noopener' } : {})}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <main id="main" data-pagefind-body>
+      <slot />
+    </main>
+
+    <footer class="footer">
+      <div class="container footer__inner">
+        <p>
+          © {year} {profile.name}. This work is licensed under
+          <a href={profile.license.url} target="_blank" rel="noopener">{profile.license.name}</a>.
+        </p>
+        <ul class="footer__links">
+          <li><a href="/projects/">Projects</a></li>
+          <li><a href="/publications/">Publications</a></li>
+          <li><a href="/uploads/resume.pdf" target="_blank" rel="noopener">CV</a></li>
+          <li><a href={`mailto:${profile.email}`}>Email</a></li>
+        </ul>
+      </div>
+    </footer>
+
+    <dialog class="search" data-search aria-label="Search the site">
+      <div class="search__inner">
+        <div id="search-ui"></div>
+        <p class="search__empty" data-search-empty hidden>
+          Search becomes available after the site is built (<code>pnpm build</code>).
+        </p>
+      </div>
+    </dialog>
+
+    <script>
+      const root = document.documentElement;
+
+      // --- Theme toggle (remembers an explicit choice; otherwise follows the system) ---
+      const media = window.matchMedia('(prefers-color-scheme: dark)');
+      document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = next;
+          try {
+            localStorage.setItem('theme', next);
+          } catch {}
+        });
+      });
+      media.addEventListener('change', (e) => {
+        let saved: string | null = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {}
+        if (!saved) root.dataset.theme = e.matches ? 'dark' : 'light';
+      });
+
+      // --- Navbar hairline appears only when content scrolls under it ---
+      const navEl = document.querySelector<HTMLElement>('[data-nav]');
+      const onScroll = () => navEl?.setAttribute('data-scrolled', String(window.scrollY > 4));
+      onScroll();
+      window.addEventListener('scroll', onScroll, { passive: true });
+
+      // --- Mobile menu sheet ---
+      const sheet = document.querySelector<HTMLElement>('[data-sheet]');
+      const menuBtn = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+      const setMenu = (open: boolean) => {
+        sheet?.setAttribute('data-open', String(open));
+        menuBtn?.setAttribute('aria-expanded', String(open));
+        menuBtn?.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      };
+      menuBtn?.addEventListener('click', () => setMenu(sheet?.getAttribute('data-open') !== 'true'));
+      sheet?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+
+      // --- Search (Pagefind, loaded on first open) ---
+      const dialog = document.querySelector<HTMLDialogElement>('[data-search]');
+      let searchLoaded = false;
+      async function openSearch() {
+        if (!dialog) return;
+        setMenu(false);
+        dialog.showModal();
+        if (!searchLoaded) {
+          searchLoaded = true;
+          try {
+            const css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = '/pagefind/pagefind-ui.css';
+            document.head.append(css);
+            await new Promise<void>((resolve, reject) => {
+              const s = document.createElement('script');
+              s.src = '/pagefind/pagefind-ui.js';
+              s.onload = () => resolve();
+              s.onerror = () => reject(new Error('pagefind missing'));
+              document.head.append(s);
+            });
+            // @ts-expect-error — global provided by pagefind-ui.js
+            new PagefindUI({ element: '#search-ui', showSubResults: true, showImages: false, resetStyles: false });
+          } catch {
+            dialog.querySelector('[data-search-empty]')?.removeAttribute('hidden');
+          }
+        }
+        dialog.querySelector<HTMLInputElement>('input')?.focus();
+      }
+      document.querySelectorAll('[data-search-open]').forEach((b) => b.addEventListener('click', openSearch));
+      dialog?.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.close();
+      });
+      window.addEventListener('keydown', (e) => {
+        const typing = (e.target as HTMLElement)?.closest?.('input, textarea, [contenteditable]');
+        if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) {
+          e.preventDefault();
+          openSearch();
+        }
+        if (e.key === 'Escape') setMenu(false);
+      });
+
+      // --- Reveal on scroll (content is visible without JS; see .js rules) ---
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const targets = document.querySelectorAll<HTMLElement>('[data-reveal], .meter');
+      if (reduce || !('IntersectionObserver' in window)) {
+        targets.forEach((el) => el.classList.add('is-in'));
+      } else {
+        // Stagger siblings slightly so groups settle in sequence.
+        targets.forEach((el) => {
+          const siblings = el.parentElement ? Array.from(el.parentElement.children) : [];
+          const i = Math.min(siblings.indexOf(el), 6);
+          if (i > 0) el.style.setProperty('--reveal-delay', `${i * 60}ms`);
+        });
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-in');
+                io.unobserve(entry.target);
+              }
+            }
+          },
+          { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+        );
+        targets.forEach((el) => io.observe(el));
+      }
+    </script>
+  </body>
+</html>

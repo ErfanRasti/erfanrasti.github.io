@@ -1,0 +1,109 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import Authors from '../../components/Authors.astro';
+import { isExternal } from '../../lib/format';
+
+export async function getStaticPaths() {
+  const pubs = await getCollection('publications');
+  return pubs.map((pub) => ({ params: { slug: pub.id }, props: { pub } }));
+}
+
+interface Props {
+  pub: CollectionEntry<'publications'>;
+}
+
+const { pub } = Astro.props;
+const d = pub.data;
+const { Content } = await render(pub);
+const published = d.status === 'Published';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': d.type === 'Book' ? 'Book' : 'ScholarlyArticle',
+  headline: d.title,
+  author: d.authors.map((name) => ({ '@type': 'Person', name })),
+  datePublished: published ? d.date.toISOString().slice(0, 10) : undefined,
+  isPartOf: published ? d.venue : undefined,
+};
+---
+
+<Base title={d.title} description={d.summary} image={d.image} jsonLd={jsonLd}>
+  <section class="page-head">
+    <div class="container">
+      <a class="back" href="/publications/"><Icon name="arrow-left" /> All publications</a>
+      <p class="t-eyebrow">
+        {d.type}{published ? ` · ${d.date.getUTCFullYear()}` : ''}
+      </p>
+      <h1 class="t-title" style="max-width:56rem">{d.title}</h1>
+      <div style="margin-top:1rem">
+        <Authors authors={d.authors} notes={d.authorNotes} />
+      </div>
+      <p class="pub__venue" style="margin-top:0.4rem">{d.venue}</p>
+    </div>
+  </section>
+
+  <div class="container detail">
+    <article>
+      {
+        d.image && (
+          <figure class="detail__media">
+            <img src={d.image} alt={d.imageAlt ?? ''} width="1200" height="675" fetchpriority="high" />
+          </figure>
+        )
+      }
+      <div class="prose">
+        <Content />
+      </div>
+    </article>
+
+    <aside class="card aside" aria-label="Publication details">
+      <dl>
+        <div>
+          <dt>Status</dt>
+          <dd>
+            {published ? <span class="pill pill--accent">Published</span> : <span class="pill pill--gold">In preparation</span>}
+          </dd>
+        </div>
+        <div>
+          <dt>Venue</dt>
+          <dd>{d.venueShort}</dd>
+        </div>
+        {
+          d.tags.length > 0 && (
+            <div>
+              <dt>Topics</dt>
+              <dd>
+                <ul class="chips" style="margin-top:0.25rem">
+                  {d.tags.map((t) => (
+                    <li class="pill">{t}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )
+        }
+        {
+          d.links.length > 0 && (
+            <div>
+              <dt>Links</dt>
+              <dd>
+                <ul class="link-row" style="margin-top:0.25rem">
+                  {d.links.map((l) => (
+                    <li>
+                      <a class="link-pill" href={l.url} {...(isExternal(l.url) ? { target: '_blank', rel: 'noopener' } : {})}>
+                        {l.label}
+                        {isExternal(l.url) && <Icon name="arrow-up-right" />}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )
+        }
+      </dl>
+    </aside>
+  </div>
+</Base>

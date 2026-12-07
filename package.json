@@ -1,17 +1,21 @@
 {
-  "name": "hugo-blox-academic-cv-starter",
-  "version": "1.0.0",
+  "name": "erfanrasti.github.io",
+  "version": "2.0.0",
   "private": true,
+  "type": "module",
   "packageManager": "pnpm@10.14.0",
-  "description": "Academic CV starter template for Hugo Blox with Tailwind CSS v4",
+  "description": "Personal website of Erfan Rasti, built with Astro",
   "scripts": {
-    "dev": "hugo server --disableFastRender",
-    "build": "hugo --minify"
+    "dev": "astro dev",
+    "build": "astro build && pagefind --site dist",
+    "preview": "astro preview",
+    "check": "astro check"
   },
   "dependencies": {
-    "@tailwindcss/cli": "^4.1.12",
-    "@tailwindcss/typography": "^0.5.10",
-    "preact": "^10.27.2",
-    "tailwindcss": "^4.1.12"
+    "@astrojs/sitemap": "^3.7.7",
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "pagefind": "^1.6.0"
   }
 }
