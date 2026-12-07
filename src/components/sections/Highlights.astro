@@ -1,0 +1,23 @@
+---
+import SectionHead from '../SectionHead.astro';
+import { profile } from '../../data/profile';
+
+interface Props {
+  standalone?: boolean;
+}
+const { standalone } = Astro.props;
+const h = profile.highlights;
+---
+
+<SectionHead eyebrow="Highlights" title={h.title} lead={h.text} href="/highlights/" standalone={standalone} titleId="highlights-title" />
+<ul class="stats">
+  {
+    h.items.map((s) => (
+      <li class="card stat" data-reveal>
+        <p class="stat__value">{s.value}</p>
+        <p class="stat__label">{s.label}</p>
+        <p class="stat__detail">{s.detail}</p>
+      </li>
+    ))
+  }
+</ul>

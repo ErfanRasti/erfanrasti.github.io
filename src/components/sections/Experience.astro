@@ -1,0 +1,25 @@
+---
+import SectionHead from '../SectionHead.astro';
+import Timeline from '../Timeline.astro';
+import { profile } from '../../data/profile';
+
+interface Props {
+  standalone?: boolean;
+}
+const { standalone } = Astro.props;
+---
+
+<SectionHead
+  eyebrow="Experience"
+  title="Education & Experience"
+  lead="From a B.Sc. in Tehran to an M.Sc. and research internship in Paris."
+  href="/experience/"
+  standalone={standalone}
+  titleId="experience-title"
+/>
+
+<h3 class="t-headline subhead" id="education" style="margin-top:0">Education</h3>
+<Timeline items={profile.education} />
+
+<h3 class="t-headline subhead">Research, Work &amp; Teaching</h3>
+<Timeline items={profile.work} />

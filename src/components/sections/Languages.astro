@@ -1,0 +1,34 @@
+---
+import SectionHead from '../SectionHead.astro';
+import { profile } from '../../data/profile';
+
+interface Props {
+  standalone?: boolean;
+}
+const { standalone } = Astro.props;
+---
+
+<SectionHead eyebrow="Communication" title="Languages" href="/languages/" standalone={standalone} titleId="languages-title" />
+<ul class="langs">
+  {
+    profile.languages.map((l) => (
+      <li>
+        <div class="lang__row">
+          <span class="lang__name">{l.name}</span>
+          <span class="lang__level">{l.level}</span>
+        </div>
+        <div
+          class="meter"
+          role="meter"
+          aria-label={`${l.name} proficiency`}
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow={l.percent}
+          aria-valuetext={l.level}
+        >
+          <span style={`--w:${l.percent / 100}`} />
+        </div>
+      </li>
+    ))
+  }
+</ul>

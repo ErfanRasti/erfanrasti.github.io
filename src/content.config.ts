@@ -15,7 +15,7 @@ const projects = defineCollection({
     summary: z.string(),
     date: z.coerce.date(),
     period: z.string().optional(),
-    category: z.enum(['Research', 'Machine Learning', 'Open Source']),
+    category: z.enum(['Research', 'Machine Learning', 'Open Source', 'Teaching', 'Coursework']),
     tags: z.array(z.string()).default([]),
     image: z.string(),
     imageAlt: z.string(),

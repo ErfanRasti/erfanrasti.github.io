@@ -229,9 +229,9 @@ export const profile = {
   ],
 
   languages: [
-    { name: 'Persian', level: 'Native', percent: 100 },
     { name: 'English', level: 'C1 (TOEFL iBT MyBest 100/120)', percent: 85 },
     { name: 'French', level: 'Beginner (learning since Sep 2026)', percent: 15 },
+    { name: 'Persian', level: 'Native', percent: 100 },
   ],
 
   /** The "Description" section, kept verbatim from the original site, plus its dated update. */

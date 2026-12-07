@@ -1,0 +1,56 @@
+---
+import { getCollection } from 'astro:content';
+import SectionHead from '../SectionHead.astro';
+import PublicationItem from '../PublicationItem.astro';
+import Authors from '../Authors.astro';
+
+interface Props {
+  standalone?: boolean;
+}
+const { standalone } = Astro.props;
+
+const pubs = (await getCollection('publications')).sort((a, b) => {
+  // Published first (newest first), then work in preparation.
+  const rank = (s: string) => (s === 'Published' ? 0 : 1);
+  return rank(a.data.status) - rank(b.data.status) || b.data.date.valueOf() - a.data.date.valueOf();
+});
+const featured = pubs.filter((p) => p.data.featured);
+---
+
+<SectionHead
+  eyebrow="Research"
+  title={standalone ? 'Publications' : 'Featured Publications'}
+  lead="Deep reinforcement learning for energy-efficient 5G networks, published at IEEE, plus work in preparation."
+  href="/publications/"
+  standalone={standalone}
+  titleId="papers-title"
+/>
+
+<ul class="pub-featured">
+  {
+    featured.map((p) => (
+      <li data-reveal>
+        <a class="card card--interactive pub-card" href={`/publications/${p.id}/`}>
+          <div class="pub-card__media">
+            {p.data.image && (
+              <img src={p.data.image} alt={p.data.imageAlt ?? ''} width="1200" height="675" loading="lazy" decoding="async" />
+            )}
+          </div>
+          <div class="pub-card__body">
+            <span class="t-eyebrow">
+              {p.data.venueShort} · {p.data.date.getUTCFullYear()}
+            </span>
+            <h3 class="pub-card__title">{p.data.title}</h3>
+            <Authors authors={p.data.authors} notes={p.data.authorNotes} />
+            <p class="project-card__summary">{p.data.summary}</p>
+          </div>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<h3 class="t-headline subhead">All Publications</h3>
+<ul class="pub-list">
+  {pubs.map((p) => <PublicationItem pub={p} />)}
+</ul>

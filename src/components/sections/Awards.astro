@@ -1,0 +1,25 @@
+---
+import SectionHead from '../SectionHead.astro';
+import { profile } from '../../data/profile';
+
+interface Props {
+  standalone?: boolean;
+}
+const { standalone } = Astro.props;
+---
+
+<SectionHead eyebrow="Recognition" title="Honors & Awards" href="/awards/" standalone={standalone} titleId="awards-title" />
+<ul class="award-list">
+  {
+    profile.awards.map((a) => (
+      <li class="award" data-reveal>
+        <span class="award__year">{a.year}</span>
+        <div>
+          <p class="award__title">{a.title}</p>
+          <p class="award__by">{a.awarder}</p>
+          {a.summary && <p class="award__summary">{a.summary}</p>}
+        </div>
+      </li>
+    ))
+  }
+</ul>

@@ -1,0 +1,48 @@
+---
+import SectionHead from '../SectionHead.astro';
+import Icon from '../Icon.astro';
+import { profile } from '../../data/profile';
+
+interface Props {
+  standalone?: boolean;
+}
+const { standalone } = Astro.props;
+const hobbyIcons = ['♟', '🎹', '🐧'];
+---
+
+<SectionHead
+  eyebrow="Toolbox"
+  title="Skills & Hobbies"
+  href="/skills/"
+  standalone={standalone}
+  titleHref={profile.portfolio}
+  titleId="skills-title"
+/>
+<ul class="skill-grid">
+  {
+    profile.skills.map((s) => (
+      <li class="card skill" data-reveal>
+        <div class="skill__icon">
+          <Icon name={s.icon} />
+        </div>
+        <h3 class="skill__name">{s.name}</h3>
+        <p class="skill__items">{s.items}</p>
+      </li>
+    ))
+  }
+</ul>
+
+<h3 class="t-headline subhead">Hobbies</h3>
+<ul class="skill-grid">
+  {
+    profile.hobbies.map((h, i) => (
+      <li class="card skill hobby" data-reveal>
+        <div class="skill__icon" aria-hidden="true">
+          {hobbyIcons[i] ?? '✦'}
+        </div>
+        <h3 class="skill__name">{h.name}</h3>
+        <p class="skill__items" set:html={h.detail} />
+      </li>
+    ))
+  }
+</ul>
