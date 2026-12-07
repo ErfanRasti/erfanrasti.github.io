@@ -98,7 +98,7 @@ export const profile = {
   bio: [
     'Erfan Rasti is a forward-thinking telecommunication engineer with a deep command of wireless communications, digital signal processing, and intelligent systems. He is pursuing his M.Sc. in Telecommunication Engineering (WaveWiCom) at <b>Sorbonne Université</b> in Paris, supported by the French Embassy Master\'s Scholarship and the Sorbonne SFRI Scholarship.',
     'Combining solid theoretical expertise with hands-on research at the AUT-Wireless Research Lab and now at <b>GeePs</b>, he explores the intersection of deep learning, reinforcement learning, metasurfaces, and wireless communications for next-generation networks, from 5G and Cell-Free Massive MIMO to programmable surfaces that focus and steer waves.',
-    'His recent contribution to the field is reflected in his publication in the <b>IEEE Transactions on Mobile Computing</b> (2025, corresponding author) and at IEEE IKT 2025: a deep reinforcement learning energy-saving method for 5G networks that used about 77% less energy than a genetic-algorithm benchmark, underscoring his commitment to advancing intelligent and efficient wireless communication systems. He has also taught DSP and computational intelligence labs and maintains open-source Linux tools with 40+ stars on GitHub.',
+    'His recent contribution to the field is reflected in his publication in the <b>IEEE Transactions on Mobile Computing</b> (2025, corresponding author) and at IEEE IKT 2025: a deep reinforcement learning energy-saving method for 5G networks that used about 77% less energy than a genetic-algorithm benchmark, underscoring his commitment to advancing intelligent and efficient wireless communication systems. He has also taught DSP and computational intelligence labs and maintains open-source projects with 65+ stars on GitHub.',
     'See <a href="https://erfanrasti.github.io/portfolio">my portfolio</a> as an overview.',
   ],
 
@@ -111,7 +111,7 @@ export const profile = {
       { value: '2 IEEE', label: 'Papers', detail: 'on 5G network energy saving: IEEE Transactions on Mobile Computing and IEEE IKT 2025' },
       { value: '39.4 dB', label: 'Focusing contrast', detail: 'acoustic metasurface inverse design at GeePs, confirmed in COMSOL (40.3 dB)' },
       { value: '4+ yrs', label: 'Wireless research', detail: 'LTE-Advanced, 5G, 5G-Advanced and Cell-Free Massive MIMO' },
-      { value: '40+★', label: 'Open source', detail: 'Linux desktop configuration and Arch Linux setup guide; 8 upstream fixes in noctalia (12k+★)' },
+      { value: '65+★', label: 'Open source', detail: 'across my GitHub repositories (dotfiles 45★, Arch setup 16★, DSP lab, ML projects); 8 upstream fixes in noctalia (12k+★)' },
     ],
   },
 
