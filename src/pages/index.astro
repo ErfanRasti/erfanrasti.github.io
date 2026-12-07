@@ -1,22 +1,15 @@
 ---
-import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import Timeline from '../components/Timeline.astro';
-import ProjectCard from '../components/ProjectCard.astro';
-import PublicationItem from '../components/PublicationItem.astro';
-import Authors from '../components/Authors.astro';
+import Highlights from '../components/sections/Highlights.astro';
+import Publications from '../components/sections/Publications.astro';
+import Experience from '../components/sections/Experience.astro';
+import Projects from '../components/sections/Projects.astro';
+import Skills from '../components/sections/Skills.astro';
+import Awards from '../components/sections/Awards.astro';
+import Languages from '../components/sections/Languages.astro';
+import Description from '../components/sections/Description.astro';
 import { profile } from '../data/profile';
-
-const pubs = (await getCollection('publications')).sort((a, b) => {
-  // Published first (newest first), then work in preparation.
-  const rank = (s: string) => (s === 'Published' ? 0 : 1);
-  return rank(a.data.status) - rank(b.data.status) || b.data.date.valueOf() - a.data.date.valueOf();
-});
-const featuredPubs = pubs.filter((p) => p.data.featured);
-
-const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
-const featuredProjects = projects.filter((p) => p.data.featured).slice(0, 6);
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -103,220 +96,34 @@ const jsonLd = {
     </div>
   </section>
 
-  <!-- ======================= Highlights ======================= -->
   <section class="section section--grouped" id="highlights" aria-labelledby="highlights-title">
-    <div class="container">
-      <header class="section__head">
-        <p class="t-eyebrow">Highlights</p>
-        <h2 class="t-title" id="highlights-title">{profile.highlights.title}</h2>
-        <p class="t-lead">{profile.highlights.text}</p>
-      </header>
-      <ul class="stats">
-        {
-          profile.highlights.items.map((s) => (
-            <li class="card stat" data-reveal>
-              <p class="stat__value">{s.value}</p>
-              <p class="stat__label">{s.label}</p>
-              <p class="stat__detail">{s.detail}</p>
-            </li>
-          ))
-        }
-      </ul>
-    </div>
+    <div class="container"><Highlights /></div>
   </section>
 
-  <!-- ======================= Publications ======================= -->
   <section class="section" id="papers" aria-labelledby="papers-title">
-    <div class="container">
-      <header class="section__head">
-        <p class="t-eyebrow">Research</p>
-        <h2 class="t-title" id="papers-title">Featured Publications</h2>
-        <p class="t-lead">Deep reinforcement learning for energy-efficient 5G networks, published at IEEE.</p>
-      </header>
-
-      <ul class="pub-featured">
-        {
-          featuredPubs.map((p) => (
-            <li data-reveal>
-              <a class="card card--interactive pub-card" href={`/publications/${p.id}/`}>
-                <div class="pub-card__media">
-                  {p.data.image && (
-                    <img src={p.data.image} alt={p.data.imageAlt ?? ''} width="1200" height="675" loading="lazy" decoding="async" />
-                  )}
-                </div>
-                <div class="pub-card__body">
-                  <span class="t-eyebrow">
-                    {p.data.venueShort} · {p.data.date.getUTCFullYear()}
-                  </span>
-                  <h3 class="pub-card__title">{p.data.title}</h3>
-                  <Authors authors={p.data.authors} notes={p.data.authorNotes} />
-                  <p class="project-card__summary">{p.data.summary}</p>
-                </div>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-
-      <h3 class="t-headline subhead">All Publications</h3>
-      <ul class="pub-list">
-        {pubs.map((p) => <PublicationItem pub={p} />)}
-      </ul>
-    </div>
+    <div class="container"><Publications /></div>
   </section>
 
-  <!-- ======================= Experience & Education ======================= -->
   <section class="section section--grouped" id="experience" aria-labelledby="experience-title">
-    <div class="container">
-      <header class="section__head">
-        <p class="t-eyebrow">Experience</p>
-        <h2 class="t-title" id="experience-title">Education &amp; Experience</h2>
-        <p class="t-lead">From a B.Sc. in Tehran to an M.Sc. and research internship in Paris.</p>
-      </header>
-
-      <h3 class="t-headline subhead" id="education" style="margin-top:0">Education</h3>
-      <Timeline items={profile.education} />
-
-      <h3 class="t-headline subhead">Research, Work &amp; Teaching</h3>
-      <Timeline items={profile.work} />
-    </div>
+    <div class="container"><Experience /></div>
   </section>
 
-  <!-- ======================= Projects ======================= -->
   <section class="section" id="projects" aria-labelledby="projects-title">
-    <div class="container">
-      <header class="section__head">
-        <p class="t-eyebrow">Work</p>
-        <h2 class="t-title" id="projects-title">Projects</h2>
-        <p class="t-lead">Research, machine learning and open-source work.</p>
-      </header>
-      <ul class="project-grid">
-        {
-          featuredProjects.map((p) => (
-            <li data-reveal>
-              <ProjectCard project={p} />
-            </li>
-          ))
-        }
-      </ul>
-      <div class="section__foot">
-        <a class="btn btn--plain" href="/projects/">
-          See all {projects.length} projects <Icon name="arrow-right" />
-        </a>
-      </div>
-    </div>
+    <div class="container"><Projects /></div>
   </section>
 
-  <!-- ======================= Skills & Hobbies ======================= -->
   <section class="section section--grouped" id="skills" aria-labelledby="skills-title">
-    <div class="container">
-      <header class="section__head">
-        <p class="t-eyebrow">Toolbox</p>
-        <h2 class="t-title" id="skills-title">
-          <a href={profile.portfolio} style="color:inherit">Skills &amp; Hobbies</a>
-        </h2>
-      </header>
-      <ul class="skill-grid">
-        {
-          profile.skills.map((s) => (
-            <li class="card skill" data-reveal>
-              <div class="skill__icon">
-                <Icon name={s.icon} />
-              </div>
-              <h3 class="skill__name">{s.name}</h3>
-              <p class="skill__items">{s.items}</p>
-            </li>
-          ))
-        }
-      </ul>
-
-      <h3 class="t-headline subhead">Hobbies</h3>
-      <ul class="skill-grid">
-        {
-          profile.hobbies.map((h, i) => (
-            <li class="card skill hobby" data-reveal>
-              <div class="skill__icon" aria-hidden="true">
-                {['♟', '🎹', '🐧'][i] ?? '✦'}
-              </div>
-              <h3 class="skill__name">{h.name}</h3>
-              <p class="skill__items" set:html={h.detail} />
-            </li>
-          ))
-        }
-      </ul>
-    </div>
+    <div class="container"><Skills /></div>
   </section>
 
-  <!-- ======================= Awards & Languages ======================= -->
   <section class="section" id="awards" aria-labelledby="awards-title">
     <div class="container two-col">
-      <div>
-        <header class="section__head">
-          <p class="t-eyebrow">Recognition</p>
-          <h2 class="t-title" id="awards-title">Honors &amp; Awards</h2>
-        </header>
-        <ul class="award-list">
-          {
-            profile.awards.map((a) => (
-              <li class="award" data-reveal>
-                <span class="award__year">{a.year}</span>
-                <div>
-                  <p class="award__title">{a.title}</p>
-                  <p class="award__by">{a.awarder}</p>
-                  {a.summary && <p class="award__summary">{a.summary}</p>}
-                </div>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-
-      <div id="languages">
-        <header class="section__head">
-          <p class="t-eyebrow">Communication</p>
-          <h2 class="t-title">Languages</h2>
-        </header>
-        <ul class="langs">
-          {
-            profile.languages.map((l) => (
-              <li>
-                <div class="lang__row">
-                  <span class="lang__name">{l.name}</span>
-                  <span class="lang__level">{l.level}</span>
-                </div>
-                <div
-                  class="meter"
-                  role="meter"
-                  aria-label={`${l.name} proficiency`}
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-valuenow={l.percent}
-                  aria-valuetext={l.level}
-                >
-                  <span style={`--w:${l.percent / 100}`} />
-                </div>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
+      <div><Awards /></div>
+      <div id="languages"><Languages /></div>
     </div>
   </section>
 
-  <!-- ======================= Description ======================= -->
   <section class="section section--grouped" id="description" aria-labelledby="description-title">
-    <div class="container">
-      <header class="section__head">
-        <p class="t-eyebrow">In other words</p>
-        <h2 class="t-title" id="description-title">Description</h2>
-      </header>
-      <figure class="card quote" data-reveal style="margin:0">
-        <figcaption class="quote__intro">{profile.aboutQuote.intro}</figcaption>
-        <blockquote class="quote__text">
-          {profile.aboutQuote.paragraphs.map((p) => <p>{p}</p>)}
-        </blockquote>
-        <p class="quote__update" set:html={profile.aboutQuote.update} />
-      </figure>
-    </div>
+    <div class="container"><Description /></div>
   </section>
 </Base>

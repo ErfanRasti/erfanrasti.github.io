@@ -18,6 +18,19 @@ const ogImage = new URL(image, Astro.site);
 const year = new Date().getFullYear();
 const path = Astro.url.pathname;
 
+/** Accent palettes; values live in global.css. Cyan is the default. */
+const accents = [
+  { id: 'cyan', label: 'Cyan', swatch: '#0b8a80' },
+  { id: 'blue', label: 'Blue', swatch: '#0068d6' },
+  { id: 'indigo', label: 'Indigo', swatch: '#4f46e5' },
+  { id: 'purple', label: 'Purple', swatch: '#8a3fc0' },
+  { id: 'pink', label: 'Pink', swatch: '#c42d6c' },
+  { id: 'red', label: 'Red', swatch: '#cc2f2c' },
+  { id: 'orange', label: 'Orange', swatch: '#c96500' },
+  { id: 'green', label: 'Green', swatch: '#2b7a31' },
+  { id: 'graphite', label: 'Graphite', swatch: '#6b6f76' },
+];
+
 const nav = [
   { label: 'Bio', href: '/#top' },
   { label: 'Highlights', href: '/#highlights' },
@@ -66,6 +79,9 @@ const nav = [
         try { saved = localStorage.getItem('theme'); } catch (e) {}
         var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
         d.dataset.theme = dark ? 'dark' : 'light';
+        var accent = null;
+        try { accent = localStorage.getItem('accent'); } catch (e) {}
+        d.dataset.accent = accent || 'cyan';
       })();
     </script>
   </head>
@@ -99,6 +115,42 @@ const nav = [
           <button class="icon-btn" type="button" data-search-open aria-label="Search (⌘K)" title="Search (⌘K)">
             <Icon name="search" />
           </button>
+          <div class="accent" data-accent-root>
+            <button
+              class="icon-btn"
+              type="button"
+              data-accent-toggle
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-controls="accent-panel"
+              aria-label="Accent color"
+              title="Accent color"
+            >
+              <Icon name="swatch" />
+            </button>
+            <div class="accent__panel" id="accent-panel" data-accent-panel data-open="false">
+              <p class="accent__title" id="accent-label">Accent color</p>
+              <div class="accent__grid" role="radiogroup" aria-labelledby="accent-label">
+                {
+                  accents.map((a) => (
+                    <button
+                      class="swatch"
+                      type="button"
+                      role="radio"
+                      aria-checked="false"
+                      aria-label={a.label}
+                      title={a.label}
+                      data-accent-value={a.id}
+                      style={`--sw:${a.swatch}`}
+                    >
+                      <Icon name="check" />
+                    </button>
+                  ))
+                }
+              </div>
+              <p class="accent__name" data-accent-name aria-live="polite">Cyan</p>
+            </div>
+          </div>
           <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode" title="Toggle dark mode">
             <Icon name="moon" class="icon-moon" />
             <Icon name="sun" class="icon-sun" />
@@ -181,6 +233,66 @@ const nav = [
         if (!saved) root.dataset.theme = e.matches ? 'dark' : 'light';
       });
 
+      // --- Accent color picker (default cyan; choice remembered) ---
+      const accentRoot = document.querySelector<HTMLElement>('[data-accent-root]');
+      const accentBtn = document.querySelector<HTMLButtonElement>('[data-accent-toggle]');
+      const accentPanel = document.querySelector<HTMLElement>('[data-accent-panel]');
+      const swatches = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-accent-value]'));
+      const accentName = document.querySelector<HTMLElement>('[data-accent-name]');
+      const syncSwatches = () => {
+        const current = root.dataset.accent || 'cyan';
+        swatches.forEach((s) => {
+          const on = s.dataset.accentValue === current;
+          s.setAttribute('aria-checked', String(on));
+          s.tabIndex = on ? 0 : -1;
+          if (on && accentName) accentName.textContent = s.getAttribute('aria-label');
+        });
+      };
+      const setPanel = (open: boolean) => {
+        accentPanel?.setAttribute('data-open', String(open));
+        accentBtn?.setAttribute('aria-expanded', String(open));
+        if (open) swatches.find((s) => s.getAttribute('aria-checked') === 'true')?.focus();
+      };
+      const chooseAccent = (id: string) => {
+        root.dataset.accent = id;
+        try {
+          id === 'cyan' ? localStorage.removeItem('accent') : localStorage.setItem('accent', id);
+        } catch {}
+        syncSwatches();
+      };
+      syncSwatches();
+      accentBtn?.addEventListener('click', () => setPanel(accentPanel?.getAttribute('data-open') !== 'true'));
+      swatches.forEach((s, i) => {
+        s.addEventListener('click', () => chooseAccent(s.dataset.accentValue || 'cyan'));
+        s.addEventListener('keydown', (e) => {
+          const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+          if (!step) return;
+          e.preventDefault();
+          const next = swatches[(i + step + swatches.length) % swatches.length];
+          chooseAccent(next.dataset.accentValue || 'cyan');
+          next.focus();
+        });
+      });
+      document.addEventListener('pointerdown', (e) => {
+        if (accentRoot && !accentRoot.contains(e.target as Node)) setPanel(false);
+      });
+
+      // --- "Open" buttons open the section in a real new window ---
+      document.querySelectorAll<HTMLAnchorElement>('[data-open-window]').forEach((a) => {
+        a.addEventListener('click', (e) => {
+          // Let modified clicks (new tab, etc.) behave normally.
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          e.preventDefault();
+          const w = Math.min(1180, screen.availWidth - 80);
+          const h = Math.min(900, screen.availHeight - 80);
+          const left = Math.max(0, (screen.availWidth - w) / 2);
+          const top = Math.max(0, (screen.availHeight - h) / 2);
+          const win = window.open(a.href, '_blank', `popup=yes,width=${w},height=${h},left=${left},top=${top}`);
+          if (win) win.opener = null;
+          else window.location.assign(a.href); // popup blocked: just navigate
+        });
+      });
+
       // --- Navbar hairline appears only when content scrolls under it ---
       const navEl = document.querySelector<HTMLElement>('[data-nav]');
       const onScroll = () => navEl?.setAttribute('data-scrolled', String(window.scrollY > 4));
@@ -237,7 +349,13 @@ const nav = [
           e.preventDefault();
           openSearch();
         }
-        if (e.key === 'Escape') setMenu(false);
+        if (e.key === 'Escape') {
+          setMenu(false);
+          if (accentPanel?.getAttribute('data-open') === 'true') {
+            setPanel(false);
+            accentBtn?.focus();
+          }
+        }
       });
 
       // --- Reveal on scroll (content is visible without JS; see .js rules) ---

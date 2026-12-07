@@ -1,0 +1,19 @@
+---
+import SectionHead from '../SectionHead.astro';
+import { profile } from '../../data/profile';
+
+interface Props {
+  standalone?: boolean;
+}
+const { standalone } = Astro.props;
+const q = profile.aboutQuote;
+---
+
+<SectionHead eyebrow="In other words" title="Description" href="/description/" standalone={standalone} titleId="description-title" />
+<figure class="card quote" data-reveal style="margin:0">
+  <figcaption class="quote__intro">{q.intro}</figcaption>
+  <blockquote class="quote__text">
+    {q.paragraphs.map((p) => <p>{p}</p>)}
+  </blockquote>
+  <p class="quote__update" set:html={q.update} />
+</figure>

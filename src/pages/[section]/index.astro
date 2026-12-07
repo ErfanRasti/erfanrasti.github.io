@@ -1,0 +1,44 @@
+---
+/**
+ * Standalone pages for the homepage sections, so each one can be opened on
+ * its own (e.g. in a new window): /highlights/, /experience/, /skills/,
+ * /awards/, /languages/, /description/.
+ * /publications/ and /projects/ have their own richer pages.
+ */
+import Base from '../../layouts/Base.astro';
+import Highlights from '../../components/sections/Highlights.astro';
+import Experience from '../../components/sections/Experience.astro';
+import Skills from '../../components/sections/Skills.astro';
+import Awards from '../../components/sections/Awards.astro';
+import Languages from '../../components/sections/Languages.astro';
+import Description from '../../components/sections/Description.astro';
+
+const SECTIONS = {
+  highlights: { title: 'Selected Impact', description: 'Highlights of Erfan Rasti’s research on AI-driven 5G networks and wave control.', Component: Highlights },
+  experience: { title: 'Education & Experience', description: 'Education, research, work and teaching experience of Erfan Rasti.', Component: Experience },
+  skills: { title: 'Skills & Hobbies', description: 'Technical skills, tools and hobbies of Erfan Rasti.', Component: Skills },
+  awards: { title: 'Honors & Awards', description: 'Scholarships, rankings and awards of Erfan Rasti.', Component: Awards },
+  languages: { title: 'Languages', description: 'Languages spoken by Erfan Rasti.', Component: Languages },
+  description: { title: 'Description', description: 'Erfan Rasti, in other words.', Component: Description },
+} as const;
+
+type Key = keyof typeof SECTIONS;
+
+// getStaticPaths is hoisted by Astro, so it cannot read SECTIONS above.
+export function getStaticPaths() {
+  return ['highlights', 'experience', 'skills', 'awards', 'languages', 'description'].map((section) => ({
+    params: { section },
+  }));
+}
+
+const key = Astro.params.section as Key;
+const { title, description, Component } = SECTIONS[key];
+---
+
+<Base title={title} description={description}>
+  <section class="section section--page">
+    <div class="container">
+      <Component standalone />
+    </div>
+  </section>
+</Base>

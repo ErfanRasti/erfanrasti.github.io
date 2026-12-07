@@ -1,0 +1,57 @@
+---
+/**
+ * Section header shared by the homepage and the standalone section pages.
+ * - On the homepage: eyebrow + h2 + lead, with an "Open" button that opens the
+ *   section's own page in a new window.
+ * - Standalone (`standalone`): a back link to the homepage and an h1.
+ */
+import Icon from './Icon.astro';
+
+interface Props {
+  eyebrow: string;
+  title: string;
+  lead?: string;
+  /** Standalone page for this section, e.g. "/skills/". */
+  href: string;
+  standalone?: boolean;
+  /** Optional link on the title itself (kept from the original site). */
+  titleHref?: string;
+  titleId?: string;
+}
+
+const { eyebrow, title, lead, href, standalone = false, titleHref, titleId } = Astro.props;
+const Heading = standalone ? 'h1' : 'h2';
+---
+
+<div class:list={['section__bar', { 'section__bar--page': standalone }]}>
+  <header class="section__head">
+    {
+      standalone && (
+        <a class="back" href="/">
+          <Icon name="arrow-left" /> Home
+        </a>
+      )
+    }
+    <p class="t-eyebrow">{eyebrow}</p>
+    <Heading class={standalone ? 't-display' : 't-title'} id={titleId}>
+      {titleHref ? <a href={titleHref} class="title-link">{title}</a> : title}
+    </Heading>
+    {lead && <p class="t-lead">{lead}</p>}
+  </header>
+  {
+    !standalone && (
+      <a
+        class="open-btn"
+        href={href}
+        target="_blank"
+        rel="noopener"
+        data-open-window
+        aria-label={`Open ${title} in a new window`}
+        title="Open in a new window"
+      >
+        <span>Open</span>
+        <Icon name="window" />
+      </a>
+    )
+  }
+</div>

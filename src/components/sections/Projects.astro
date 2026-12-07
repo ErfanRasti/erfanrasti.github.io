@@ -1,0 +1,32 @@
+---
+import { getCollection } from 'astro:content';
+import SectionHead from '../SectionHead.astro';
+import ProjectCard from '../ProjectCard.astro';
+import Icon from '../Icon.astro';
+
+/** Homepage teaser: featured projects + link to /projects/ (which has filters). */
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const featured = projects.filter((p) => p.data.featured).slice(0, 6);
+---
+
+<SectionHead
+  eyebrow="Work"
+  title="Projects"
+  lead="Research, teaching, machine learning and open-source work."
+  href="/projects/"
+  titleId="projects-title"
+/>
+<ul class="project-grid">
+  {
+    featured.map((p) => (
+      <li data-reveal>
+        <ProjectCard project={p} />
+      </li>
+    ))
+  }
+</ul>
+<div class="section__foot">
+  <a class="btn btn--plain" href="/projects/">
+    See all {projects.length} projects <Icon name="arrow-right" />
+  </a>
+</div>

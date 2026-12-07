@@ -1,27 +1,12 @@
 ---
-import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import PublicationItem from '../../components/PublicationItem.astro';
-
-const pubs = (await getCollection('publications')).sort((a, b) => {
-  const rank = (s: string) => (s === 'Published' ? 0 : 1);
-  return rank(a.data.status) - rank(b.data.status) || b.data.date.valueOf() - a.data.date.valueOf();
-});
+import Publications from '../../components/sections/Publications.astro';
 ---
 
 <Base title="Publications" description="Publications by Erfan Rasti on deep reinforcement learning for 5G networks.">
-  <section class="page-head">
+  <section class="section section--page">
     <div class="container">
-      <p class="t-eyebrow">Research</p>
-      <h1 class="t-display">Publications</h1>
-      <p class="t-lead">Journal and conference papers, plus work in preparation.</p>
-    </div>
-  </section>
-  <section class="section" style="padding-top:1rem">
-    <div class="container">
-      <ul class="pub-list">
-        {pubs.map((p) => <PublicationItem pub={p} />)}
-      </ul>
+      <Publications standalone />
     </div>
   </section>
 </Base>
