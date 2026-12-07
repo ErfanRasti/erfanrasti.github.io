@@ -1,0 +1,43 @@
+---
+import type { TimelineItem } from '../data/profile';
+import { formatRange, isCurrent } from '../lib/format';
+
+interface Props {
+  items: TimelineItem[];
+}
+
+const { items } = Astro.props;
+---
+
+<ol class="timeline">
+  {
+    items.map((item) => (
+      <li class="timeline__item" data-reveal>
+        <div class="timeline__date">
+          {formatRange(item.start, item.end)}
+          {isCurrent(item.end) && (
+            <div>
+              <span class="pill pill--accent">Current</span>
+            </div>
+          )}
+        </div>
+        <div>
+          <h3 class="timeline__title">{item.title}</h3>
+          <p class="timeline__org">{item.org}</p>
+          {(item.summary || item.bullets) && (
+            <div class="timeline__body">
+              {item.summary && <p set:html={item.summary} />}
+              {item.bullets && (
+                <ul>
+                  {item.bullets.map((b) => (
+                    <li set:html={b} />
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      </li>
+    ))
+  }
+</ol>

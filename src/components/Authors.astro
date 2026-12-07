@@ -1,0 +1,41 @@
+---
+interface Props {
+  authors: string[];
+  notes?: string[];
+  class?: string;
+}
+
+const { authors, notes = [], class: className } = Astro.props;
+const ME = 'Erfan Rasti';
+// Footnote markers for author notes, e.g. "Equal contribution".
+const markers = ['*', '†', '‡'];
+const uniqueNotes = [...new Set(notes.filter(Boolean))];
+---
+
+<p class:list={['authors', className]}>
+  {
+    authors.map((name, i) => {
+      const note = notes[i];
+      const marker = note ? markers[uniqueNotes.indexOf(note)] : null;
+      return (
+        <>
+          <span class:list={[{ me: name === ME }]}>{name}</span>
+          {marker && <sup title={note}>{marker}</sup>}
+          {i < authors.length - 1 && ', '}
+        </>
+      );
+    })
+  }
+</p>
+{
+  uniqueNotes.length > 0 && (
+    <p class="t-caption" style="margin-top:0.25rem">
+      {uniqueNotes.map((n, i) => (
+        <>
+          {markers[i]} {n}
+          {i < uniqueNotes.length - 1 && ' · '}
+        </>
+      ))}
+    </p>
+  )
+}

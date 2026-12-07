@@ -1,0 +1,122 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { isExternal } from '../../lib/format';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects');
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+}
+
+const { project } = Astro.props;
+const d = project.data;
+const { Content } = await render(project);
+
+const all = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const related = all.filter((p) => p.id !== project.id && p.data.category === d.category).slice(0, 3);
+---
+
+<Base title={d.title} description={d.summary} image={d.image}>
+  <section class="page-head">
+    <div class="container">
+      <a class="back" href="/projects/"><Icon name="arrow-left" /> All projects</a>
+      <p class="t-eyebrow">{d.category}{d.period ? ` · ${d.period}` : ''}</p>
+      <h1 class="t-title" style="max-width:52rem">{d.title}</h1>
+      <p class="t-lead">{d.summary}</p>
+    </div>
+  </section>
+
+  <div class="container detail">
+    <article>
+      <figure class="detail__media">
+        <img src={d.image} alt={d.imageAlt} width="1200" height="750" fetchpriority="high" />
+        {
+          d.imageCredit && (
+            <figcaption>
+              Image credit:{' '}
+              <a href={d.imageCredit.url} target="_blank" rel="noopener">
+                {d.imageCredit.label}
+              </a>
+            </figcaption>
+          )
+        }
+      </figure>
+      <div class="prose">
+        <Content />
+      </div>
+    </article>
+
+    <aside class="card aside" aria-label="Project details">
+      <dl>
+        {
+          d.period && (
+            <div>
+              <dt>Period</dt>
+              <dd>{d.period}</dd>
+            </div>
+          )
+        }
+        <div>
+          <dt>Category</dt>
+          <dd>{d.category}</dd>
+        </div>
+        {
+          d.tags.length > 0 && (
+            <div>
+              <dt>Topics</dt>
+              <dd>
+                <ul class="chips" style="margin-top:0.25rem">
+                  {d.tags.map((t) => (
+                    <li class="pill">{t}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )
+        }
+        {
+          d.links.length > 0 && (
+            <div>
+              <dt>Links</dt>
+              <dd>
+                <ul class="link-row" style="margin-top:0.25rem">
+                  {d.links.map((l) => (
+                    <li>
+                      <a class="link-pill" href={l.url} {...(isExternal(l.url) ? { target: '_blank', rel: 'noopener' } : {})}>
+                        {l.label}
+                        {isExternal(l.url) && <Icon name="arrow-up-right" />}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )
+        }
+      </dl>
+    </aside>
+  </div>
+
+  {
+    related.length > 0 && (
+      <section class="section section--grouped">
+        <div class="container">
+          <h2 class="t-headline subhead" style="margin-top:0">More {d.category.toLowerCase()} projects</h2>
+          <ul class="project-grid">
+            {related.map((p) => (
+              <li>
+                <ProjectCard project={p} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+</Base>

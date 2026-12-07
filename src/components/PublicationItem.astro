@@ -1,0 +1,42 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Authors from './Authors.astro';
+import Icon from './Icon.astro';
+import { isExternal, year } from '../lib/format';
+
+interface Props {
+  pub: CollectionEntry<'publications'>;
+}
+
+const { pub } = Astro.props;
+const d = pub.data;
+---
+
+<li class="pub" data-reveal>
+  <span class="pub__year">{d.status === 'In preparation' ? '—' : year(d.date)}</span>
+  <div>
+    <h3 class="pub__title"><a href={`/publications/${pub.id}/`}>{d.title}</a></h3>
+    <Authors authors={d.authors} notes={d.authorNotes} class="pub__authors" />
+    <p class="pub__venue">{d.venue}</p>
+    <div class="pub__meta">
+      <span class="pill">{d.type}</span>
+      {d.status === 'In preparation' && <span class="pill pill--gold">In preparation</span>}
+      <ul class="link-row">
+        {
+          d.links.map((l) => (
+            <li>
+              <a
+                class="link-pill"
+                href={l.url}
+                {...(isExternal(l.url) ? { target: '_blank', rel: 'noopener' } : {})}
+              >
+                {l.label}
+                {isExternal(l.url) && <Icon name="arrow-up-right" />}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</li>
