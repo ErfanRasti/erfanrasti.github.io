@@ -16,3 +16,6 @@ image:
 <p style="text-align: justify;">
 In this project, we assign access points to users to maximize the total throughput and energy efficiency of the network.
 </p>
+<p style="text-align: justify;">
+AUT Wireless Research Lab, Aug 2024 – Oct 2024 — part of my work developing and simulating Cell-Free Massive MIMO networks.
+</p>

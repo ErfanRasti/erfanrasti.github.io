@@ -16,3 +16,6 @@ image:
 <p style="text-align: justify;">
 In this project, we've placed access points according to the distribution of users' positions to maximize the network's total throughput.
 </p>
+<p style="text-align: justify;">
+AUT Wireless Research Lab, Jul 2024 – Sep 2024 — part of my work developing and simulating Cell-Free Massive MIMO networks.
+</p>
