@@ -2,7 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import Authors from './Authors.astro';
 import Icon from './Icon.astro';
-import { isExternal, year } from '../lib/format';
+import { isExternal } from '../lib/format';
 
 interface Props {
   pub: CollectionEntry<'publications'>;
@@ -13,7 +13,7 @@ const d = pub.data;
 ---
 
 <li class="pub" data-reveal>
-  <span class="pub__year">{d.status === 'In preparation' ? '—' : year(d.date)}</span>
+  <span class="pub__year">{d.status === 'In preparation' ? '—' : d.date.getUTCFullYear()}</span>
   <div>
     <h3 class="pub__title"><a href={`/publications/${pub.id}/`}>{d.title}</a></h3>
     <Authors authors={d.authors} notes={d.authorNotes} class="pub__authors" />

@@ -17,7 +17,6 @@ const pageTitle = title ? `${title} · ${profile.name}` : `${profile.name} · ${
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(image, Astro.site);
 const year = new Date().getFullYear();
-const path = Astro.url.pathname;
 
 /** Accent palettes; values live in global.css. Cyan is the default. */
 const accents = [
@@ -104,7 +103,6 @@ const nav = [
                   <a
                     href={item.href}
                     {...(item.external ? { target: '_blank', rel: 'noopener' } : {})}
-                    aria-current={!item.external && item.href === path ? 'page' : undefined}
                   >
                     {item.label}
                   </a>
@@ -333,7 +331,7 @@ const nav = [
               s.onerror = () => reject(new Error('pagefind missing'));
               document.head.append(s);
             });
-            // @ts-expect-error — global provided by pagefind-ui.js
+            // @ts-expect-error: PagefindUI is a global from pagefind-ui.js
             new PagefindUI({ element: '#search-ui', showSubResults: true, showImages: false, resetStyles: false });
           } catch {
             dialog.querySelector('[data-search-empty]')?.removeAttribute('hidden');

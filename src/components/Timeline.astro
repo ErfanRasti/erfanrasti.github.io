@@ -1,6 +1,6 @@
 ---
 import type { TimelineItem } from '../data/profile';
-import { formatRange, isCurrent } from '../lib/format';
+import { formatRange } from '../lib/format';
 
 interface Props {
   items: TimelineItem[];
@@ -15,7 +15,7 @@ const { items } = Astro.props;
       <li class="timeline__item" data-reveal>
         <div class="timeline__date">
           {formatRange(item.start, item.end)}
-          {isCurrent(item.end) && (
+          {!item.end && (
             <div>
               <span class="pill pill--accent">Current</span>
             </div>

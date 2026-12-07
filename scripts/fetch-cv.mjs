@@ -80,7 +80,7 @@ if (!TOKEN) skip('No CV_REPO_TOKEN (or GH_TOKEN) set');
 try {
   const listing = await (await gh(`/repos/${REPO}/contents/${DIR}?ref=${REF}`)).json();
   const files = listing.filter((f) => f.type === 'file');
-  const meta = { updated: null, fetchedAt: new Date().toISOString(), source: `${REPO}/${DIR}@${REF}` };
+  const meta = { fetchedAt: new Date().toISOString(), source: `${REPO}/${DIR}@${REF}` };
 
   for (const [key, re] of Object.entries(PATTERNS)) {
     const file = newest(files, re);
@@ -91,13 +91,12 @@ try {
     const target = join(root, TARGETS[key]);
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, buf);
-    meta[key] = { file: file.name, label: file.label, pages: countPages(buf), bytes: buf.length };
+    meta[key] = { file: file.name, label: file.label, pages: countPages(buf) };
     log(`${file.name} → ${TARGETS[key]} (${(buf.length / 1024).toFixed(0)} KB, ${meta[key].pages ?? '?'} pages)`);
   }
 
-  meta.updated = meta.full.label;
   await writeFile(join(root, 'src/data/cv.json'), `${JSON.stringify(meta, null, 2)}\n`);
-  log(`Updated src/data/cv.json (CV dated ${meta.updated})`);
+  log(`Updated src/data/cv.json (CV dated ${meta.full.label})`);
 } catch (err) {
   skip(`Could not fetch CVs from ${REPO}: ${err.message}`);
 }

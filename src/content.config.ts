@@ -7,7 +7,7 @@ const link = z.object({
   url: z.string(),
 });
 
-/** Projects — one Markdown file per project in src/content/projects/. */
+/** Projects: one Markdown file per project in src/content/projects/. */
 const projects = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
   schema: z.object({
@@ -26,7 +26,7 @@ const projects = defineCollection({
   }),
 });
 
-/** Publications — one Markdown file per paper/book in src/content/publications/. */
+/** Publications: one Markdown file per paper or book in src/content/publications/. */
 const publications = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/publications' }),
   schema: z.object({

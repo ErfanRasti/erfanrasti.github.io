@@ -41,8 +41,6 @@ export interface TimelineItem {
 
 export const profile = {
   name: 'Erfan Rasti',
-  firstName: 'Erfan',
-  lastName: 'Rasti',
   pronouns: 'he/him',
   status: '⚡',
   role: 'Telecommunication Engineer',
@@ -252,5 +250,3 @@ export const profile = {
     url: 'https://creativecommons.org/licenses/by-nc-nd/4.0/',
   },
 };
-
-export type Profile = typeof profile;
