@@ -9,6 +9,8 @@ tags:
   - Arch Linux
   - Wayland
   - Hyprland
+  - Niri
+  - NixOS
 image:
   caption: "Image credit: [**this**](https://github.com/ErfanRasti/dotfiles)"
   focal_point: ""
@@ -30,5 +32,12 @@ In this project, I managed to export all my Linux system configurations and upda
   <li>Zsh</li>
   <li>fish</li>
   <li>GTK</li>
+  <li>Niri, MangoWM, Umbriel</li>
+  <li>noctalia shell</li>
+  <li>NixOS / Nix</li>
 </ul>
+<p>
+<b>Dec 2026 update:</b> the configuration now targets several Wayland compositors — <b>Hyprland, Niri, MangoWM and Umbriel</b> — with <b>NixOS</b> support, and has <b>40+★</b> on GitHub.
+Alongside it, I contribute upstream: <b>8 bug reports and feature requests resolved</b> in <a href="https://github.com/noctalia-dev/noctalia-shell">noctalia</a> (12k+★) and 3 other projects.
+</p>
 </div>

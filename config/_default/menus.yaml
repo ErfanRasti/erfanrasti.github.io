@@ -7,6 +7,9 @@ main:
   - name: Bio
     url: /
     weight: 10
+  - name: Highlights
+    url: /#highlights
+    weight: 10.5
   - name: Papers
     url: /#papers
     weight: 11
@@ -16,6 +19,9 @@ main:
   - name: Skills
     url: /#skills
     weight: 20
+  - name: Awards
+    url: /#awards
+    weight: 25
   - name: Description
     url: /#description
     weight: 30
@@ -25,3 +31,6 @@ main:
   - name: Portfolio
     weight: 50
     url: https://erfanrasti.github.io/portfolio
+  - name: CV
+    weight: 60
+    url: /uploads/resume.pdf

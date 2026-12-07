@@ -17,3 +17,6 @@ image:
 <p style="text-align: justify;">
 In this project, as an advisor, I collaborated on an ecotourism recommender system that provides ecotourism recommendations based on users' previous history and interests, using some matrix factorization methods.
 </p>
+<p style="text-align: justify;">
+Dec 2023 – Jan 2025. I proposed <b>Funk SVD</b> matrix factorization with <b>Bayesian Personalized Ranking (BPR)</b> to rank accommodations for each user from their past feedback.
+</p>
