@@ -4,6 +4,10 @@
  * languages and highlights. Projects and publications live in src/content/.
  */
 
+import cvMeta from './cv.json';
+
+const pages = (n: number | null) => (n ? `${n} ${n === 1 ? 'page' : 'pages'}` : 'PDF');
+
 export type IconName =
   | 'mail'
   | 'school'
@@ -54,9 +58,20 @@ export const profile = {
     { name: 'Amirkabir University of Technology', url: 'https://aut.ac.ir/en' },
   ],
 
+  /** Labels come from src/data/cv.json, which scripts/fetch-cv.mjs refreshes on every deploy. */
   cv: [
-    { label: 'Download CV', sub: 'Full CV · 2 pages · Dec 2026', url: '/uploads/resume.pdf', primary: true },
-    { label: 'One-Page CV', sub: 'Summary · 1 page · Dec 2026', url: '/uploads/resume-one-page.pdf', primary: false },
+    {
+      label: 'Download CV',
+      sub: `Full CV · ${pages(cvMeta.full.pages)} · ${cvMeta.full.label}`,
+      url: '/uploads/resume.pdf',
+      primary: true,
+    },
+    {
+      label: 'One-Page CV',
+      sub: `Summary · ${pages(cvMeta.onePage.pages)} · ${cvMeta.onePage.label}`,
+      url: '/uploads/resume-one-page.pdf',
+      primary: false,
+    },
   ],
 
   links: [

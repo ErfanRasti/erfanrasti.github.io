@@ -9,6 +9,12 @@ on:
     branches: ['main']
   # Allows you to run this workflow manually from the Actions tab on GitHub
   workflow_dispatch:
+  # Instant rebuild when the CV repo publishes new PDFs (see README → "CV sync")
+  repository_dispatch:
+    types: [cv-updated]
+  # Safety net: pick up new CVs daily even without a dispatch
+  schedule:
+    - cron: '17 5 * * *'
 
 # Provide permission to clone the repo and deploy it to GitHub Pages
 permissions:
@@ -43,6 +49,13 @@ jobs:
       - name: Setup Pages
         id: pages
         uses: actions/configure-pages@v5
+
+      # Pull the newest CV PDFs from the private CV repo. Without the secret
+      # this only warns and the committed copies are used.
+      - name: Fetch latest CV
+        env:
+          CV_REPO_TOKEN: ${{ secrets.CV_REPO_TOKEN }}
+        run: pnpm fetch-cv
 
       - name: Build (Astro + Pagefind)
         run: pnpm build
