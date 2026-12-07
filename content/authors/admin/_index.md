@@ -213,11 +213,15 @@ languages:
 ---
 
 <p style="text-align: justify;">
-Erfan Rasti is a telecommunication engineer and M.Sc. student at <b>Sorbonne Université</b> (WaveWiCom), supported by the French Embassy Master's Scholarship and the Sorbonne SFRI Scholarship. He has <b>4+ years</b> of experience in wireless communication networks — from LTE-Advanced to 5G and 5G-Advanced, including Cell-Free Massive MIMO — and in the AI that runs them. He is a forward-thinking communication engineer with a deep command of wireless communications, digital signal processing, and intelligent systems. Combining solid theoretical expertise with hands-on research at the AUT-Wireless Research Lab and now at <b>GeePs</b>, he explores the intersection of deep learning, reinforcement learning, metasurfaces, and wireless communications for next-generation networks.
+Erfan Rasti is a telecommunication engineer working on wireless communications, digital signal processing, and machine learning for networks. He is doing his M.Sc. in Telecommunication Engineering (WaveWiCom) at Sorbonne Université in Paris, on a French Embassy Master's Scholarship and a Sorbonne SFRI Scholarship.
 </p>
 
 <p style="text-align: justify;">
-His recent contribution to the field is reflected in his publication in the <b>IEEE Transactions on Mobile Computing</b> (2025, corresponding author) and at <b>IEEE IKT 2025</b>: a deep-reinforcement-learning energy-saving controller for 5G that used about <b>77% less energy</b> than a genetic-algorithm benchmark, with ~9 ms decisions fit for live networks. This underscores his commitment to advancing intelligent and efficient wireless communication systems. He also teaches DSP and computational intelligence labs and maintains open-source Linux tooling with 40+ GitHub stars.
+For four years at the AUT Wireless Research Lab he built simulated LTE-Advanced and 5G networks, including Cell-Free Massive MIMO, and trained deep reinforcement learning agents to run them. He now works on acoustic metasurfaces at GeePs, where he models programmable surfaces and designs them to focus and steer sound.
+</p>
+
+<p style="text-align: justify;">
+His most recent result is a 5G energy-saving controller, published in <b>IEEE Transactions on Mobile Computing</b> (2025) with him as corresponding author, plus a companion paper at IEEE IKT 2025. The controller switches small cells on, to sleep, or off as traffic changes. It used about 77% less energy than a genetic-algorithm baseline and makes each decision in about 9 ms. He has also taught DSP and computational intelligence labs, and maintains open-source Linux tools with 40+ stars on GitHub.
 </p>
 
 <p>
