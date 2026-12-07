@@ -100,7 +100,9 @@ body {
   line-height: 1.5;
   letter-spacing: -0.012em;
   color: var(--label);
-  background: var(--bg);
+  /* Transparent so the fixed wave background (z-index:-1) shows through;
+     the solid page color lives on <html>. */
+  background: transparent;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -580,7 +582,7 @@ p {
 }
 
 .section--grouped {
-  background: var(--bg-grouped);
+  background: color-mix(in srgb, var(--bg-grouped) 80%, transparent);
 }
 
 .section__head {

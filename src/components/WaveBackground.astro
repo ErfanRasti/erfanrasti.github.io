@@ -1,0 +1,172 @@
+---
+/**
+ * Minimal animated background: thin "signal" waves in the accent color over a
+ * faint dot grid. Sits behind the whole site, never takes input, and:
+ *  - draws one still frame when the visitor prefers reduced motion,
+ *  - pauses while the tab is hidden, caps at ~30 fps and 2x pixel density,
+ *  - follows the accent color and light/dark theme live.
+ */
+---
+
+<div class="bg-layer" aria-hidden="true">
+  <div class="bg-grid"></div>
+  <canvas class="bg-waves" data-waves></canvas>
+</div>
+
+<style>
+  .bg-layer {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .bg-grid,
+  .bg-waves {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Faint dot grid that fades out toward the edges */
+  .bg-grid {
+    background-image: radial-gradient(circle at center, color-mix(in srgb, var(--label) 14%, transparent) 1px, transparent 1.4px);
+    background-size: 28px 28px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 0%, transparent 75%);
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 0%, transparent 75%);
+    opacity: 0.55;
+  }
+
+  @media (prefers-contrast: more) {
+    .bg-layer {
+      display: none;
+    }
+  }
+
+  @media print {
+    .bg-layer {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  type Wave = {
+    base: number; // vertical position, fraction of viewport height
+    amp: number; // amplitude, fraction of viewport height
+    freq: number; // cycles across the viewport width
+    speed: number; // radians per second
+    phase: number;
+    alpha: number;
+    width: number;
+  };
+
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-waves]');
+  const ctx = canvas?.getContext('2d');
+
+  if (canvas && ctx) {
+    const root = document.documentElement;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    // Two bundles of interfering lines: a main ribbon low on the screen and a
+    // fainter one near the top. Slow speeds (~20–35 s per cycle) keep it calm.
+    const waves: Wave[] = [];
+    const bundle = (base: number, count: number, amp: number, alpha: number) => {
+      for (let i = 0; i < count; i++) {
+        const t = i / Math.max(1, count - 1);
+        waves.push({
+          base: base + (t - 0.5) * 0.06,
+          amp: amp * (0.7 + 0.6 * Math.sin(1.7 * i + 0.3)),
+          freq: 1.1 + 0.35 * t,
+          speed: 0.18 + 0.12 * t,
+          phase: i * 0.55,
+          alpha: alpha * (0.55 + 0.45 * Math.sin(Math.PI * t)),
+          width: 1 + 0.6 * Math.sin(Math.PI * t),
+        });
+      }
+    };
+    bundle(0.7, 7, 0.07, 0.3);
+    bundle(0.24, 4, 0.045, 0.16);
+
+    let color = '#0b8a80';
+    let dark = false;
+    const readColors = () => {
+      const cs = getComputedStyle(root);
+      color = cs.getPropertyValue('--accent').trim() || color;
+      dark = root.dataset.theme === 'dark';
+    };
+
+    let w = 0;
+    let h = 0;
+    const resize = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const draw = (time: number) => {
+      const t = time / 1000;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = color;
+      ctx.lineCap = 'round';
+      const step = Math.max(6, Math.round(w / 160));
+      const boost = dark ? 1.35 : 1;
+      for (const wv of waves) {
+        ctx.globalAlpha = Math.min(1, wv.alpha * boost);
+        ctx.lineWidth = wv.width;
+        ctx.beginPath();
+        for (let x = -step; x <= w + step; x += step) {
+          const u = x / w;
+          // Soft envelope: calmer at the edges, fuller in the middle.
+          const env = 0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, Math.max(0, u)));
+          const k = 2 * Math.PI * wv.freq * u;
+          const y =
+            h * wv.base +
+            h * wv.amp * env * (Math.sin(k + wv.phase + wv.speed * t) + 0.35 * Math.sin(2.3 * k - 0.6 * wv.speed * t + wv.phase * 1.7));
+          if (x === -step) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    let raf = 0;
+    let last = 0;
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (now - last < 33) return; // ~30 fps is plenty for slow motion
+      last = now;
+      draw(now);
+    };
+
+    const start = () => {
+      cancelAnimationFrame(raf);
+      if (reduce.matches) {
+        draw(12000); // one calm, still frame
+      } else if (!document.hidden) {
+        raf = requestAnimationFrame(loop);
+      }
+    };
+
+    readColors();
+    resize();
+    start();
+
+    window.addEventListener('resize', () => {
+      resize();
+      if (reduce.matches) draw(12000);
+    });
+    document.addEventListener('visibilitychange', () => (document.hidden ? cancelAnimationFrame(raf) : start()));
+    reduce.addEventListener('change', start);
+    new MutationObserver(() => {
+      readColors();
+      if (reduce.matches) draw(12000);
+    }).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-accent'] });
+  }
+</script>
