@@ -285,7 +285,7 @@ dialog:focus-visible {
 
 .nav__brand img {
   width: 20px;
-  height: 14px;
+  height: auto;
 }
 
 .nav__links {

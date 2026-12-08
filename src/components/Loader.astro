@@ -123,11 +123,13 @@
       if (target && !reduce) {
         var a = logo.getBoundingClientRect();
         var b = target.getBoundingClientRect();
-        var dx = b.left + b.width / 2 - (a.left + a.width / 2);
+        // The navbar image is the lettering crop of the full logo: 49% of its
+        // height, centered 1.1% of its width left of the logo's center. Scale
+        // and offset so the letters land exactly on it.
+        var s = b.height / 0.49 / a.height;
+        var dx = b.left + b.width / 2 - (a.left + a.width / 2) + 0.011 * a.width * s;
         var dy = b.top + b.height / 2 - (a.top + a.height / 2);
-        // The navbar image is the centered 58%-tall crop of the full logo, so
-        // scale by height to land the lettering exactly on it.
-        logo.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + b.height / 0.58 / a.height + ')';
+        logo.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + s + ')';
       }
       L.classList.add('is-exit');
       setTimeout(function () {
