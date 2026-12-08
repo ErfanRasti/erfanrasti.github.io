@@ -806,7 +806,6 @@ dialog:focus-visible {
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: var(--label-2);
 }
 
 .avatar {
