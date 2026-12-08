@@ -17,7 +17,7 @@
   <canvas class="art" data-art="me" hidden></canvas>
   <canvas class="art art--ers" data-art="ers" hidden></canvas>
   <div class="loader__ring" data-ring></div>
-  <img class="loader__logo" data-logo src="/images/ers-logo-480.webp" alt="" width="240" height="240" />
+  <img class="loader__logo" data-logo src="/images/ers-logo-480.webp" alt="" width="480" height="426" />
   <p class="loader__status"><span>erfanrasti.github.io</span> · loading <span data-pct>0</span>%<span class="caret"></span></p>
 </div>
 
@@ -55,8 +55,9 @@
     })();
 
     // Scrambled-glyph decode on a canvas: every character resolves at its own
-    // random moment, in its own color.
-    function decode(cv, art, dur, done) {
+    // random moment, in its own color. With `round`, only characters inside a
+    // circle are drawn, so the art reads as a round badge.
+    function decode(cv, art, dur, done, round) {
       var dpr = Math.min(2, devicePixelRatio || 1);
       var fs = Math.min((innerWidth * 0.92) / (art.cols * 0.6), (innerHeight * 0.68) / art.rows);
       var x = cv.getContext('2d');
@@ -70,12 +71,18 @@
       x.font = fs + 'px ' + FONT;
       x.textBaseline = 'top';
 
+      var W = art.cols * cw;
+      var H = art.rows * fs;
+      var R = Math.min(W, H) / 2;
       var cells = []; // [char, px, py, color, revealAt]
       var k = 0;
       art.chars.split('\n').forEach(function (line, r) {
         for (var c = 0; c < line.length; c++, k++) {
+          var dx = c * cw + cw / 2 - W / 2;
+          var dy = r * fs + fs / 2 - H / 2;
+          if (line[c] === ' ' || (round && dx * dx + dy * dy > R * R)) continue;
           var color = art.colors ? '#' + art.colors.substr(k * 6, 6) : art.color;
-          if (line[c] !== ' ') cells.push([line[c], c * cw, r * fs, color, Math.random() * 0.8]);
+          cells.push([line[c], c * cw, r * fs, color, Math.random() * 0.8]);
         }
       });
 
@@ -118,7 +125,9 @@
         var b = target.getBoundingClientRect();
         var dx = b.left + b.width / 2 - (a.left + a.width / 2);
         var dy = b.top + b.height / 2 - (a.top + a.height / 2);
-        logo.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + b.width / a.width + ')';
+        // The navbar image is the centered 58%-tall crop of the full logo, so
+        // scale by height to land the lettering exactly on it.
+        logo.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + b.height / 0.58 / a.height + ')';
       }
       L.classList.add('is-exit');
       setTimeout(function () {
@@ -154,7 +163,7 @@
               decode(ers, art.ers, 800, waitForLoad);
             }, 300);
           }, 700);
-        });
+        }, true);
       })
       .catch(waitForLoad);
   })();
@@ -220,23 +229,20 @@
     60% { transform: none; opacity: 1; }
   }
 
+  /* Transparent logo: the glow is a drop-shadow that follows the letters. */
   .loader__logo {
-    width: min(240px, 42vmin);
+    width: min(380px, 64vmin);
     height: auto;
-    aspect-ratio: 1;
-    border-radius: 22%;
     opacity: 0;
     transform: scale(1.35);
-    filter: blur(14px);
-    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
-    transition: opacity 600ms var(--ease), transform 600ms var(--ease), filter 600ms var(--ease), box-shadow 900ms ease;
+    filter: blur(14px) drop-shadow(0 0 0 rgb(255 30 40 / 0));
+    transition: opacity 600ms var(--ease), transform 600ms var(--ease), filter 900ms var(--ease);
   }
 
   .loader__logo.is-in {
     opacity: 1;
     transform: none;
-    filter: none;
-    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 0 90px rgb(255 30 40 / 0.55);
+    filter: blur(0) drop-shadow(0 0 26px rgb(255 30 40 / 0.6));
   }
 
   .loader__ring {
@@ -297,10 +303,11 @@
     pointer-events: none;
   }
 
+  /* Fly to the navbar, then crossfade into the (tighter-cropped) navbar logo. */
   .is-exit .loader__logo {
-    box-shadow: none;
-    border-radius: 7px;
-    transition: transform 700ms var(--ease), border-radius 700ms var(--ease), box-shadow 300ms ease;
+    opacity: 0;
+    filter: blur(0) drop-shadow(0 0 0 rgb(255 30 40 / 0));
+    transition: transform 700ms var(--ease), filter 400ms ease, opacity 250ms ease 480ms;
   }
 
   .is-exit .loader__ring,

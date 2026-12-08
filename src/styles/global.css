@@ -273,9 +273,8 @@ dialog:focus-visible {
 }
 
 .nav__brand img {
-  width: 26px;
+  width: 38px;
   height: 26px;
-  border-radius: 7px;
 }
 
 .nav__links {
