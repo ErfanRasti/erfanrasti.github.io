@@ -16,6 +16,7 @@
  * Usage:  CV_REPO_TOKEN=... node scripts/fetch-cv.mjs
  *         GH_TOKEN=$(gh auth token) pnpm fetch-cv
  */
+import { appendFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,6 +41,13 @@ const log = (msg) => console.log(`[fetch-cv] ${msg}`);
 const skip = (msg) => {
   // GitHub Actions renders this as a yellow annotation.
   console.log(`${process.env.GITHUB_ACTIONS ? '::warning::' : '[fetch-cv] '}${msg} — keeping the committed CV files.`);
+  // Also say it on the run's summary page, so a green deploy can't hide it.
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const hint = /\b(401|403|404)\b/.test(msg)
+      ? `\n\nThe token cannot read \`${REPO}\`. Give CV_REPO_TOKEN access to that repo (fine-grained token: Only select repositories, Contents: Read-only).`
+      : '';
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ⚠️ CVs not updated\n\n${msg}. The site is serving the CV files committed in this repo.${hint}\n`);
+  }
   process.exit(0);
 };
 

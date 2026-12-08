@@ -17,7 +17,7 @@ The CVs are not edited here. On every deploy, [`scripts/fetch-cv.mjs`](scripts/f
 `Rasti_Erfan_CV_<Mon><YYYY>.pdf` and `Rasti_Erfan_CV_OnePage_<Mon><YYYY>.pdf` from the private
 [`erfan-rasti-cv`](https://github.com/ErfanRasti/erfan-rasti-cv) repo (`resumes/`), copies them to
 `public/uploads/`, and writes the month and page count to `src/data/cv.json` for the button labels.
-If it can't reach that repo, it warns and the committed copies are used.
+If it can't reach that repo, it warns (also on the run's summary page) and the committed copies are used.
 
 The deploy runs on every push to `main`, daily at 05:17 UTC, and on a `cv-updated` dispatch.
 
@@ -30,23 +30,12 @@ The deploy runs on every push to `main`, daily at 05:17 UTC, and on a `cv-update
    gh secret set CV_REPO_TOKEN --repo ErfanRasti/erfanrasti.github.io
    ```
 
-**Optional: update the site the moment a new CV is pushed.** Add this workflow to the CV repo as
-`.github/workflows/notify-site.yml`, with a secret `SITE_DISPATCH_TOKEN` there (fine-grained token on
-`erfanrasti.github.io` with *Contents: Read and write*, which is what `repository_dispatch` needs):
+**Instant updates.** The CV repo has `.github/workflows/notify-site.yml`, which sends the `cv-updated`
+dispatch whenever `resumes/` changes on `main`. It needs a secret `SITE_DISPATCH_TOKEN` in the CV repo:
+a fine-grained token on `erfanrasti.github.io` with *Contents: Read and write* (what `repository_dispatch` needs):
 
-```yaml
-name: Notify website
-on:
-  push:
-    branches: [main]
-    paths: ['resumes/**']
-jobs:
-  dispatch:
-    runs-on: ubuntu-latest
-    steps:
-      - run: gh api repos/ErfanRasti/erfanrasti.github.io/dispatches -f event_type=cv-updated
-        env:
-          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+```sh
+gh secret set SITE_DISPATCH_TOKEN --repo ErfanRasti/erfan-rasti-cv
 ```
 
 Run it locally with `GH_TOKEN=$(gh auth token) pnpm fetch-cv`.
