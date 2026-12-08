@@ -5,7 +5,9 @@
  * sub-graph of its individual skills. Items that appear in more than one place
  * become a single shared node. The cursor pushes nodes away, so the graph
  * reshapes as it moves. Decorative only: the same lists are shown as text in
- * the hero (interests) and the Skills section.
+ * the hero (interests) and the Skills section. On phones it gets its own strip
+ * below the hero text (reserved by the hero's bottom padding) instead of
+ * sitting behind it.
  */
 import { profile } from '../data/profile';
 
@@ -66,13 +68,6 @@ const data = JSON.stringify({ nodes, level, edges });
     pointer-events: none;
   }
 
-  /* Phones: shown at half strength so the hero text stays readable. */
-  @media (max-width: 900px) {
-    .skill-graph {
-      opacity: 0.5;
-    }
-  }
-
   @media (prefers-contrast: more), print {
     .skill-graph {
       display: none;
@@ -104,11 +99,22 @@ const data = JSON.stringify({ nodes, level, edges });
       bg = cs.getPropertyValue('--bg').trim() || bg;
     };
 
-    // Graph lives in the right part of the hero, below the avatar.
-    // Desktop: right part of the hero, below the avatar. Phones: lower part, full width.
+    // Desktop: right part of the hero, below the avatar. Phones: the strip
+    // between the end of the hero text and the bottom of the hero.
+    const phone = window.matchMedia('(max-width: 900px)');
+    const text = host.querySelector<HTMLElement>('.hero__grid');
+    let textBottom = 0;
     const region = () =>
-      w < 900 ? { x0: w * 0.06, x1: w * 0.86, y0: h * 0.6, y1: h * 0.99 } : { x0: w * 0.6, x1: w * 0.92, y0: h * 0.36, y1: h * 0.99 };
+      phone.matches
+        ? { x0: w * 0.06, x1: w * 0.86, y0: textBottom + 40, y1: h - 24 }
+        : { x0: w * 0.6, x1: w * 0.92, y0: h * 0.36, y1: h * 0.99 };
     let placed = false;
+    // Phones: hubs sit further in, so their labels stay on screen.
+    const hubHomePhone = [
+      [0.22, 0.2],
+      [0.68, 0.42],
+      [0.3, 0.78],
+    ];
     const hubHome = [
       [0.3, 0.18],
       [0.8, 0.46],
@@ -137,8 +143,9 @@ const data = JSON.stringify({ nodes, level, edges });
       // Parents always come before children, so one pass in index order works.
       nodes.forEach((n, i) => {
         if (n.level === 0) {
-          n.hx = r.x0 + hubHome[i][0] * rw;
-          n.hy = r.y0 + hubHome[i][1] * rh;
+          const home = phone.matches ? hubHomePhone : hubHome;
+          n.hx = r.x0 + home[i][0] * rw;
+          n.hy = r.y0 + home[i][1] * rh;
         } else {
           // Average of its parents' homes, pushed outward on a fixed angle.
           const ps = parentsOf[i];
@@ -162,6 +169,7 @@ const data = JSON.stringify({ nodes, level, edges });
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       w = host.clientWidth;
       h = host.clientHeight;
+      textBottom = text ? text.getBoundingClientRect().bottom - host.getBoundingClientRect().top : 0;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -180,12 +188,18 @@ const data = JSON.stringify({ nodes, level, edges });
     const step = (t: number) => {
       const n = nodes.length;
       // Soft walls keep the graph out of the text column and on screen.
-      const left = region().x0 - 10;
-      const right = w - 90;
+      const r = region();
+      const left = r.x0 - 10;
+      const right = w - (phone.matches ? 120 : 90);
+      // Phones: top and bottom walls keep the graph in its strip, below the text.
+      const top = phone.matches ? r.y0 - 20 : -Infinity;
+      const bottom = phone.matches ? h - 30 : Infinity;
       for (let i = 0; i < n; i++) {
         const a = nodes[i];
         if (a.x < left) a.vx += (left - a.x) * 0.15;
         else if (a.x > right) a.vx -= (a.x - right) * 0.15;
+        if (a.y < top) a.vy += (top - a.y) * 0.15;
+        else if (a.y > bottom) a.vy -= (a.y - bottom) * 0.15;
         // Spring to a slowly drifting home position.
         const hx = a.hx + Math.sin(t * 0.25 + a.seed) * 10;
         const hy = a.hy + Math.cos(t * 0.21 + a.seed * 1.3) * 8;
@@ -284,7 +298,10 @@ const data = JSON.stringify({ nodes, level, edges });
           ctx.arc(n.x, n.y, DOT[lvl] + (hub ? 0 : k * 1.2), 0, Math.PI * 2);
           ctx.fill();
 
-          const alpha = Math.min(1, LABEL_ALPHA[lvl] + (lvl === 2 ? 0.9 : 0.5) * k);
+          // Phones: item labels are fainter at rest, so the small strip reads
+          // as a graph instead of a pile of text; touch brings them up.
+          const restAlpha = lvl === 1 && phone.matches ? 0.3 : LABEL_ALPHA[lvl];
+          const alpha = Math.min(1, restAlpha + (lvl === 2 ? 0.9 : 0.5) * k);
           if (alpha < 0.02) continue;
           ctx.font = `${hub && k > 0.35 ? '700 14px' : FONT[lvl]} system-ui, -apple-system, sans-serif`;
           ctx.globalAlpha = alpha;
