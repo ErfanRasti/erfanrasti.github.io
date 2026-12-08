@@ -66,7 +66,14 @@ const data = JSON.stringify({ nodes, level, edges });
     pointer-events: none;
   }
 
-  @media (max-width: 900px), (prefers-contrast: more), print {
+  /* Phones: shown at half strength so the hero text stays readable. */
+  @media (max-width: 900px) {
+    .skill-graph {
+      opacity: 0.5;
+    }
+  }
+
+  @media (prefers-contrast: more), print {
     .skill-graph {
       display: none;
     }
@@ -80,7 +87,7 @@ const data = JSON.stringify({ nodes, level, edges });
   const ctx = canvas?.getContext('2d');
   const host = canvas?.parentElement;
 
-  if (canvas && ctx && host && window.matchMedia('(min-width: 901px)').matches) {
+  if (canvas && ctx && host) {
     const root = document.documentElement;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const data = JSON.parse(canvas.dataset.skillGraph || '{}') as { nodes: string[]; level: number[]; edges: [number, number][] };
@@ -98,7 +105,9 @@ const data = JSON.stringify({ nodes, level, edges });
     };
 
     // Graph lives in the right part of the hero, below the avatar.
-    const region = () => ({ x0: w * 0.6, x1: w * 0.92, y0: h * 0.36, y1: h * 0.99 });
+    // Desktop: right part of the hero, below the avatar. Phones: lower part, full width.
+    const region = () =>
+      w < 900 ? { x0: w * 0.06, x1: w * 0.86, y0: h * 0.6, y1: h * 0.99 } : { x0: w * 0.6, x1: w * 0.92, y0: h * 0.36, y1: h * 0.99 };
     let placed = false;
     const hubHome = [
       [0.3, 0.18],

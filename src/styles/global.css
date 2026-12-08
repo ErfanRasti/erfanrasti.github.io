@@ -653,102 +653,6 @@ dialog:focus-visible {
 :root[data-theme="dark"][data-accent="green"] { --accent: #5fd068; --accent-strong: #86dc8c; }
 :root[data-theme="dark"][data-accent="graphite"] { --accent: #b6b9be; --accent-strong: #d0d2d6; }
 
-/* Accent picker popover: anchored to its button, grows from the top-right */
-.accent {
-  position: relative;
-}
-
-.accent__panel {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: -6px;
-  z-index: 60;
-  width: 232px;
-  padding: 0.9rem 0.9rem 1rem;
-  border-radius: var(--r-md);
-  background: var(--material-strong);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
-  backdrop-filter: saturate(180%) blur(24px);
-  box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-3);
-  transform-origin: top right;
-  transform: scale(0.96) translateY(-4px);
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease), visibility 0s linear var(--dur-2);
-}
-
-.accent__panel[data-open="true"] {
-  transform: none;
-  opacity: 1;
-  visibility: visible;
-  transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease), visibility 0s;
-}
-
-.accent__title {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--label-3);
-  margin-bottom: 0.7rem;
-}
-
-.accent__grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 0.55rem;
-}
-
-.swatch {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--sw);
-  cursor: pointer;
-  color: #fff;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
-  -webkit-tap-highlight-color: transparent;
-  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
-}
-
-.swatch svg {
-  width: 16px;
-  height: 16px;
-  opacity: 0;
-  transform: scale(0.6);
-  transition: opacity var(--dur-1) ease, transform var(--dur-2) var(--ease);
-}
-
-.swatch:hover {
-  transform: scale(1.08);
-}
-
-.swatch:active {
-  transform: scale(0.92);
-  transition-duration: var(--dur-1);
-}
-
-.swatch[aria-checked="true"] {
-  box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 4px var(--sw);
-}
-
-.swatch[aria-checked="true"] svg {
-  opacity: 1;
-  transform: none;
-}
-
-.accent__name {
-  margin-top: 0.8rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--label);
-}
-
 .section__head .t-eyebrow {
   margin-bottom: 0.75rem;
 }
@@ -1870,4 +1774,168 @@ dialog:focus-visible {
     opacity: 1;
     transform: none;
   }
+}
+
+/* ---------- Drawers (accent + appearance): slide open on hover/focus ---------- */
+.drawer {
+  display: flex;
+  align-items: center;
+}
+
+.drawer__panel {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 999px;
+  transition: max-width 420ms var(--ease), opacity 200ms ease, padding 420ms var(--ease);
+}
+
+.drawer:hover .drawer__panel,
+.drawer:focus-within .drawer__panel {
+  max-width: 320px;
+  opacity: 1;
+  padding: 0.3rem 0.45rem;
+  margin-right: 0.2rem;
+  background: var(--material-strong);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: saturate(180%) blur(16px);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+.drawer .swatch {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.drawer .swatch svg {
+  width: 12px;
+  height: 12px;
+}
+
+.seg {
+  padding: 0.25rem 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--label-2);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--dur-1) ease, color var(--dur-1) ease, transform var(--dur-2) var(--ease);
+}
+
+.seg[aria-checked="true"] {
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+
+.seg:active {
+  transform: scale(0.95);
+}
+
+/* ---------- Search shortcut hints ---------- */
+.search__keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  color: var(--label-3);
+}
+
+.search__keys kbd {
+  margin-right: 0.15rem;
+  padding: 0.15rem 0.35rem;
+  border-radius: 5px;
+  font: 600 0.7rem/1 var(--font);
+  color: var(--label-2);
+  background: var(--fill-2);
+}
+
+/* ---------- Rounded section boxes instead of full-width bands ---------- */
+.section--grouped {
+  width: min(calc(100% - 2 * var(--gutter)), calc(var(--container) + 4rem));
+  margin: 1.25rem auto;
+  border-radius: 36px;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+/* ---------- Justified reading text ---------- */
+.hero__bio p,
+.prose p,
+.prose li,
+.timeline__body,
+.quote__text p,
+.quote__update,
+.stat__detail,
+.skill__items,
+.project-card__summary {
+  text-align: justify;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
+/* ---------- Hover: sections, cards and tabs pick up the accent color ---------- */
+.section {
+  transition: background-color 300ms ease;
+}
+
+.section:hover {
+  background-color: color-mix(in srgb, var(--accent) 4%, transparent);
+}
+
+.section--grouped:hover {
+  background-color: color-mix(in srgb, var(--accent) 8%, color-mix(in srgb, var(--bg-grouped) 25%, transparent));
+}
+
+.card:hover {
+  background-color: color-mix(in srgb, var(--accent) 12%, color-mix(in srgb, var(--bg-elevated) 50%, transparent));
+}
+
+.project-card:hover .project-card__title,
+.pub-card:hover .pub-card__title,
+.nav__links a:hover {
+  color: var(--accent);
+}
+
+/* Accent swatches (used in the drawer) */
+.swatch {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--sw);
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
+}
+
+.swatch svg {
+  opacity: 0;
+  transition: opacity var(--dur-1) ease;
+}
+
+.swatch:hover {
+  transform: scale(1.1);
+}
+
+.swatch:active {
+  transform: scale(0.92);
+}
+
+.swatch[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 3.5px var(--sw);
+}
+
+.swatch[aria-checked="true"] svg {
+  opacity: 1;
 }

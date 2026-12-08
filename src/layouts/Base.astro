@@ -118,46 +118,36 @@ const nav = [
           <button class="icon-btn" type="button" data-search-open aria-label="Search (⌘K or /)" title="Search (⌘K or /)">
             <Icon name="search" />
           </button>
-          <div class="accent" data-accent-root>
-            <button
-              class="icon-btn"
-              type="button"
-              data-accent-toggle
-              aria-haspopup="true"
-              aria-expanded="false"
-              aria-controls="accent-panel"
-              aria-label="Accent color"
-              title="Accent color (A)"
-            >
+          <!-- Drawers: hover or focus slides the options open; clicking the icon keeps its quick action. -->
+          <div class="drawer">
+            <div class="drawer__panel" role="radiogroup" aria-label="Accent color">
+              {
+                accents.map((a) => (
+                  <button class="swatch" type="button" role="radio" aria-checked="false" aria-label={a.label} title={a.label} data-accent-value={a.id} style={`--sw:${a.swatch}`}>
+                    <Icon name="check" />
+                  </button>
+                ))
+              }
+            </div>
+            <button class="icon-btn" type="button" data-accent-toggle aria-label="Next accent color (A)" title="Accent color (A)">
               <Icon name="swatch" />
             </button>
-            <div class="accent__panel" id="accent-panel" data-accent-panel data-open="false">
-              <p class="accent__title" id="accent-label">Accent color</p>
-              <div class="accent__grid" role="radiogroup" aria-labelledby="accent-label">
-                {
-                  accents.map((a) => (
-                    <button
-                      class="swatch"
-                      type="button"
-                      role="radio"
-                      aria-checked="false"
-                      aria-label={a.label}
-                      title={a.label}
-                      data-accent-value={a.id}
-                      style={`--sw:${a.swatch}`}
-                    >
-                      <Icon name="check" />
-                    </button>
-                  ))
-                }
-              </div>
-              <p class="accent__name" data-accent-name aria-live="polite">Cyan</p>
-            </div>
           </div>
-          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode" title="Toggle dark mode (T)">
-            <Icon name="moon" class="icon-moon" />
-            <Icon name="sun" class="icon-sun" />
-          </button>
+          <div class="drawer">
+            <div class="drawer__panel" role="radiogroup" aria-label="Appearance">
+              {
+                ['Auto', 'Light', 'Dark'].map((m) => (
+                  <button class="seg" type="button" role="radio" aria-checked="false" data-theme-value={m.toLowerCase()}>
+                    {m}
+                  </button>
+                ))
+              }
+            </div>
+            <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode (T)" title="Toggle dark mode (T)">
+              <Icon name="moon" class="icon-moon" />
+              <Icon name="sun" class="icon-sun" />
+            </button>
+          </div>
           <button
             class="icon-btn nav__menu-btn"
             type="button"
@@ -207,6 +197,9 @@ const nav = [
 
     <dialog class="search" data-search aria-label="Search the site">
       <div class="search__inner">
+        <p class="search__keys" aria-hidden="true">
+          <span><kbd>⌘K</kbd><kbd>/</kbd> open</span><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> go</span><span><kbd>esc</kbd> close</span>
+        </p>
         <div id="search-ui"></div>
         <p class="search__empty" data-search-empty hidden>
           Search becomes available after the site is built (<code>pnpm build</code>).
@@ -217,44 +210,39 @@ const nav = [
     <script>
       const root = document.documentElement;
 
-      // --- Theme toggle (remembers an explicit choice; otherwise follows the system) ---
+      // --- Theme: Auto (follows the OS, live), Light or Dark ---
       const media = window.matchMedia('(prefers-color-scheme: dark)');
-      document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-          root.dataset.theme = next;
-          try {
-            localStorage.setItem('theme', next);
-          } catch {}
-        });
-      });
-      media.addEventListener('change', (e) => {
-        let saved: string | null = null;
+      const segs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-theme-value]'));
+      const getMode = () => {
         try {
-          saved = localStorage.getItem('theme');
+          return localStorage.getItem('theme') || 'auto';
+        } catch {
+          return 'auto';
+        }
+      };
+      const applyMode = (mode: string) => {
+        try {
+          mode === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', mode);
         } catch {}
-        if (!saved) root.dataset.theme = e.matches ? 'dark' : 'light';
-      });
+        root.dataset.theme = mode === 'dark' || (mode === 'auto' && media.matches) ? 'dark' : 'light';
+        segs.forEach((s) => s.setAttribute('aria-checked', String(s.dataset.themeValue === mode)));
+      };
+      applyMode(getMode());
+      segs.forEach((s) => s.addEventListener('click', () => applyMode(s.dataset.themeValue || 'auto')));
+      // Clicking the icon keeps the quick toggle between light and dark.
+      document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => applyMode(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+      media.addEventListener('change', () => getMode() === 'auto' && applyMode('auto'));
 
-      // --- Accent color picker (default cyan; choice remembered) ---
-      const accentRoot = document.querySelector<HTMLElement>('[data-accent-root]');
+      // --- Accent color (default cyan; choice remembered) ---
       const accentBtn = document.querySelector<HTMLButtonElement>('[data-accent-toggle]');
-      const accentPanel = document.querySelector<HTMLElement>('[data-accent-panel]');
       const swatches = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-accent-value]'));
-      const accentName = document.querySelector<HTMLElement>('[data-accent-name]');
       const syncSwatches = () => {
         const current = root.dataset.accent || 'cyan';
         swatches.forEach((s) => {
           const on = s.dataset.accentValue === current;
           s.setAttribute('aria-checked', String(on));
           s.tabIndex = on ? 0 : -1;
-          if (on && accentName) accentName.textContent = s.getAttribute('aria-label');
         });
-      };
-      const setPanel = (open: boolean) => {
-        accentPanel?.setAttribute('data-open', String(open));
-        accentBtn?.setAttribute('aria-expanded', String(open));
-        if (open) swatches.find((s) => s.getAttribute('aria-checked') === 'true')?.focus();
       };
       const chooseAccent = (id: string) => {
         root.dataset.accent = id;
@@ -264,7 +252,11 @@ const nav = [
         syncSwatches();
       };
       syncSwatches();
-      accentBtn?.addEventListener('click', () => setPanel(accentPanel?.getAttribute('data-open') !== 'true'));
+      // Clicking the icon steps to the next accent color.
+      accentBtn?.addEventListener('click', () => {
+        const i = swatches.findIndex((s) => s.getAttribute('aria-checked') === 'true');
+        chooseAccent(swatches[(i + 1) % swatches.length].dataset.accentValue || 'cyan');
+      });
       swatches.forEach((s, i) => {
         s.addEventListener('click', () => chooseAccent(s.dataset.accentValue || 'cyan'));
         s.addEventListener('keydown', (e) => {
@@ -275,9 +267,6 @@ const nav = [
           chooseAccent(next.dataset.accentValue || 'cyan');
           next.focus();
         });
-      });
-      document.addEventListener('pointerdown', (e) => {
-        if (accentRoot && !accentRoot.contains(e.target as Node)) setPanel(false);
       });
 
 
@@ -337,13 +326,7 @@ const nav = [
           e.preventDefault();
           openSearch();
         }
-        if (e.key === 'Escape') {
-          setMenu(false);
-          if (accentPanel?.getAttribute('data-open') === 'true') {
-            setPanel(false);
-            accentBtn?.focus();
-          }
-        }
+        if (e.key === 'Escape') setMenu(false);
       });
 
       // --- Reveal on scroll (content is visible without JS; see .js rules) ---
