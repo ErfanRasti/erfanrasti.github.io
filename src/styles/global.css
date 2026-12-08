@@ -800,8 +800,13 @@ dialog:focus-visible {
   margin-top: 1.75rem;
 }
 
+/* A heading for the badges, so it sits one step above their 14px text. */
 .hero__interests .t-caption {
   margin-bottom: 0.65rem;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--label-2);
 }
 
 .avatar {
