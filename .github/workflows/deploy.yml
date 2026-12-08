@@ -9,12 +9,10 @@ on:
     branches: ['main']
   # Allows you to run this workflow manually from the Actions tab on GitHub
   workflow_dispatch:
-  # Instant rebuild when the CV repo publishes new PDFs (see README → "CV sync")
-  repository_dispatch:
-    types: [cv-updated]
-  # Safety net: pick up new CVs daily even without a dispatch
+  # Pick up new CVs from the CV repo every hour (see README → "CV sync").
+  # These runs stop early when the CVs match the live site.
   schedule:
-    - cron: '17 5 * * *'
+    - cron: '17 * * * *'
 
 # Provide permission to clone the repo and deploy it to GitHub Pages
 permissions:
@@ -30,6 +28,8 @@ jobs:
   # Build the Astro site (static HTML) and the Pagefind search index
   build:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.cv.outputs.changed }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -57,10 +57,25 @@ jobs:
           CV_REPO_TOKEN: ${{ secrets.CV_REPO_TOKEN }}
         run: pnpm fetch-cv
 
+      # Hourly runs only: stop here if the CVs match the ones already live.
+      - name: CVs changed?
+        id: cv
+        if: github.event_name == 'schedule'
+        run: |
+          changed=false
+          for f in resume.pdf resume-one-page.pdf; do
+            curl -fsSL "https://erfanrasti.github.io/uploads/$f" -o "$RUNNER_TEMP/$f" \
+              && cmp -s "$RUNNER_TEMP/$f" "public/uploads/$f" || changed=true
+          done
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          [ "$changed" = true ] && echo "New CVs found, deploying." || echo "CVs unchanged, skipping the deploy."
+
       - name: Build (Astro + Pagefind)
+        if: steps.cv.outputs.changed != 'false'
         run: pnpm build
 
       - name: Upload artifact
+        if: steps.cv.outputs.changed != 'false'
         uses: actions/upload-pages-artifact@v4
         with:
           path: ./dist
@@ -68,6 +83,7 @@ jobs:
   # Deploy website to GitHub Pages hosting
   deploy:
     needs: build
+    if: needs.build.outputs.changed != 'false'
     # Grant GITHUB_TOKEN the permissions required to make a Pages deployment
     permissions:
       pages: write # to deploy to Pages

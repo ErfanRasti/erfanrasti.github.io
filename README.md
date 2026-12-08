@@ -19,24 +19,22 @@ The CVs are not edited here. On every deploy, [`scripts/fetch-cv.mjs`](scripts/f
 `public/uploads/`, and writes the month and page count to `src/data/cv.json` for the button labels.
 If it can't reach that repo, it warns (also on the run's summary page) and the committed copies are used.
 
-The deploy runs on every push to `main`, daily at 05:17 UTC, and on a `cv-updated` dispatch.
+The deploy runs on every push to `main` and every hour (at :17). The hourly runs compare the fetched
+PDFs with the ones on the live site and stop before building when nothing changed, so a new CV shows up
+within about an hour of pushing it to the CV repo. For it right away, run the workflow by hand
+(Actions → *Deploy website to GitHub Pages* → *Run workflow*).
 
-**One-time setup**
+**One-time setup** (one read-only token, nothing else)
 
-1. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with
-   *Only select repositories* → `erfan-rasti-cv`, permission *Contents: Read-only*.
+1. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) (mine is named
+   `website-cv-sync`) with *Only select repositories* → `erfan-rasti-cv` (the repo it reads, not this one)
+   and permission *Contents: Read-only*.
 2. Save it as a secret of this repo:
    ```sh
    gh secret set CV_REPO_TOKEN --repo ErfanRasti/erfanrasti.github.io
    ```
 
-**Instant updates.** The CV repo has `.github/workflows/notify-site.yml`, which sends the `cv-updated`
-dispatch whenever `resumes/` changes on `main`. It needs a secret `SITE_DISPATCH_TOKEN` in the CV repo:
-a fine-grained token on `erfanrasti.github.io` with *Contents: Read and write* (what `repository_dispatch` needs):
-
-```sh
-gh secret set SITE_DISPATCH_TOKEN --repo ErfanRasti/erfan-rasti-cv
-```
+GitHub pauses scheduled workflows after 60 days without activity in a public repo; any push turns them back on.
 
 Run it locally with `GH_TOKEN=$(gh auth token) pnpm fetch-cv`.
 
