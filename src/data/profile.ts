@@ -92,6 +92,29 @@ export const profile = {
     'Digital Signal Processing',
   ],
 
+  /** Core capabilities (from the one-page CV). */
+  capabilities: [
+    '5G & 5G-Advanced',
+    'Cell-Free Massive MIMO',
+    'Reconfigurable Intelligent Surfaces (RIS)',
+    'Reinforcement Learning',
+    'Deep Learning',
+    'PyTorch',
+    'TensorFlow',
+    'scikit-learn',
+    'Python',
+    'MATLAB/Simulink',
+    'COMSOL Multiphysics',
+    'Signal & Image Processing',
+    'LTE-Advanced',
+    'Optimization',
+    'C/C++',
+    'Linux',
+    'Git & CI/CD',
+    'Docker',
+    'Technical Writing & Teaching',
+  ],
+
   /** Bio paragraphs (inline HTML allowed). */
   bio: [
     'Erfan Rasti is a forward-thinking telecommunication engineer with a deep command of wireless communications, digital signal processing, and intelligent systems. He is pursuing his M.Sc. in Telecommunication Engineering (WaveWiCom) at <b>Sorbonne Université</b> in Paris, supported by the French Embassy Master\'s Scholarship and the Sorbonne SFRI Scholarship.',
