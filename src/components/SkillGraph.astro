@@ -229,12 +229,12 @@ const data = JSON.stringify({ nodes, level, edges });
       }
     };
 
-    // Per-level look: hubs stand out, categories/items are medium, and
-    // individual skills stay quiet until the cursor comes near.
-    const DOT = [5.5, 2.6, 1.5];
-    const FONT = ['700 15px', '500 12.5px', '10.5px'];
-    const LABEL_ALPHA = [0.95, 0.5, 0]; // at rest; rises near the cursor
-    const DOT_ALPHA = [0.95, 0.55, 0.22];
+    // Per-level look: hubs keep their plain main-node style, categories/items
+    // are medium, and individual skills stay quiet until the cursor comes near.
+    const DOT = [4.5, 2.6, 1.5];
+    const FONT = ['600 13px', '500 12.5px', '10.5px'];
+    const LABEL_ALPHA = [0.75, 0.5, 0]; // at rest; rises near the cursor
+    const DOT_ALPHA = [0.7, 0.55, 0.22];
     const EDGE_ALPHA = [0.16, 0.05];
 
     const draw = () => {
@@ -261,14 +261,6 @@ const data = JSON.stringify({ nodes, level, edges });
           if (n.level !== lvl) continue;
           const k = near(n.x, n.y);
           const hub = lvl === 0;
-          if (hub) {
-            // Soft halo marks the main heads.
-            ctx.globalAlpha = 0.16;
-            ctx.fillStyle = accent;
-            ctx.beginPath();
-            ctx.arc(n.x, n.y, 12, 0, Math.PI * 2);
-            ctx.fill();
-          }
           ctx.globalAlpha = Math.min(1, DOT_ALPHA[lvl] + 0.5 * k);
           ctx.fillStyle = accent;
           ctx.beginPath();
@@ -279,11 +271,11 @@ const data = JSON.stringify({ nodes, level, edges });
           if (alpha < 0.02) continue;
           ctx.font = `${FONT[lvl]} system-ui, -apple-system, sans-serif`;
           ctx.globalAlpha = alpha;
-          const x = n.x + (hub ? 11 : 5);
-          if (lvl < 2) {
-            // Background-colored outline keeps heads readable over edges.
+          const x = n.x + (hub ? 9 : 5);
+          if (lvl === 1) {
+            // Background-colored outline keeps category labels readable over edges.
             ctx.strokeStyle = bg;
-            ctx.lineWidth = hub ? 4 : 3;
+            ctx.lineWidth = 3;
             ctx.strokeText(n.label, x, n.y);
           }
           ctx.fillStyle = hub ? accent : label;
