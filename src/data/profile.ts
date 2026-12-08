@@ -120,7 +120,6 @@ export const profile = {
     'Erfan Rasti is a forward-thinking telecommunication engineer with a deep command of wireless communications, digital signal processing, and intelligent systems. He is pursuing his M.Sc. in Telecommunication Engineering (WaveWiCom) at <b>Sorbonne Université</b> in Paris, supported by the French Embassy Master\'s Scholarship and the Sorbonne SFRI Scholarship.',
     'Combining solid theoretical expertise with hands-on research at the AUT-Wireless Research Lab and now at <b>GeePs</b>, he explores the intersection of deep learning, reinforcement learning, metasurfaces, and wireless communications for next-generation networks, from 5G and Cell-Free Massive MIMO to programmable surfaces that focus and steer waves.',
     'His recent contribution to the field is reflected in his publication in the <b>IEEE Transactions on Mobile Computing</b> (2025, corresponding author) and at IEEE IKT 2025: a deep reinforcement learning energy-saving method for 5G networks that used about 77% less energy than a genetic-algorithm benchmark, underscoring his commitment to advancing intelligent and efficient wireless communication systems. He has also taught DSP and computational intelligence labs and maintains open-source projects with 65+ stars on GitHub.',
-    'See <a href="https://erfanrasti.github.io/portfolio">my portfolio</a> as an overview.',
   ],
 
   highlights: {
