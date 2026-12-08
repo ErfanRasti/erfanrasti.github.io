@@ -95,7 +95,10 @@ const nav = [
     <header class="nav" data-nav>
       <div class="container nav__inner">
         <a class="nav__brand" href="/" aria-label={`${profile.name}, home`}>
-          <img src="/favicon.png" alt="" width="26" height="26" />
+          <picture>
+            <source srcset="/images/ers-logo-128.webp" type="image/webp" />
+            <img src="/images/ers-logo-128.png" alt="" width="26" height="26" />
+          </picture>
           {profile.name}
         </a>
         <nav aria-label="Main">
