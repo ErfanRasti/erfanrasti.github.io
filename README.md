@@ -51,6 +51,17 @@ jobs:
 
 Run it locally with `GH_TOKEN=$(gh auth token) pnpm fetch-cv`.
 
+### Loading screen art
+
+The first-visit loader draws two ASCII pictures from [`public/loader-art.json`](public/loader-art.json). To regenerate the portrait from a new photo:
+
+```sh
+ascii-image-converter photo.jpg -C -c -W 100 > me.ansi
+node scripts/ascii-to-json.mjs me.ansi me
+```
+
+`node scripts/ascii-to-json.mjs logo.txt ers --color '#ff2a34'` replaces the single-color logo art the same way.
+
 ## Where things live
 
 | Path | What it holds |

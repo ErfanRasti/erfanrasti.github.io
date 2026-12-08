@@ -1,19 +1,21 @@
 ---
 /**
  * First-visit loading sequence (once per browser session, never without JS):
- *  1. ASCII art of me at my desk decodes in from scrambled glyphs.
+ *  1. A colored ASCII portrait (made with ascii-image-converter) decodes in
+ *     from scrambled glyphs.
  *  2. It fades and the ERS logo decodes in red ASCII with a short glitch.
  *  3. When the page has loaded, the ASCII collapses into the real logo with a
  *     glow and a shockwave ring, then the logo flies into its place next to my
  *     name in the navbar while the screen fades away.
- * A click or any key skips to step 3. Reduced motion: logo only, then a fade.
+ * The art lives in public/loader-art.json (see scripts/ascii-to-json.mjs) and
+ * is only fetched when the loader plays. A click or any key skips to step 3.
+ * Reduced motion: logo only, then a fade.
  */
-import ascii from '../data/ascii.json';
 ---
 
 <div class="loader" data-loader aria-hidden="true">
-  <pre class="art art--photo" data-art="photo" data-text={ascii.photo.text} style={`--cols:${ascii.photo.cols};--rows:${ascii.photo.rows}`} hidden></pre>
-  <pre class="art art--ers" data-art="ers" data-text={ascii.ers.text} style={`--cols:${ascii.ers.cols};--rows:${ascii.ers.rows}`} hidden></pre>
+  <canvas class="art" data-art="me" hidden></canvas>
+  <canvas class="art art--ers" data-art="ers" hidden></canvas>
   <div class="loader__ring" data-ring></div>
   <img class="loader__logo" data-logo src="/images/ers-logo-480.webp" alt="" width="240" height="240" />
   <p class="loader__status"><span>erfanrasti.github.io</span> · loading <span data-pct>0</span>%<span class="caret"></span></p>
@@ -30,12 +32,13 @@ import ascii from '../data/ascii.json';
     var root = document.documentElement;
     root.classList.add('is-loading');
     var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var photo = L.querySelector('[data-art="photo"]');
+    var me = L.querySelector('[data-art="me"]');
     var ers = L.querySelector('[data-art="ers"]');
     var logo = L.querySelector('[data-logo]');
     var ring = L.querySelector('[data-ring]');
     var pct = L.querySelector('[data-pct]');
     var GLYPHS = '!<>-_\\/[]{}=+*^?#%@$&01';
+    var FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     var loaded = document.readyState === 'complete';
     var stage = 0; // 0 decoding, 1 waiting for load, 2 finale started
     var raf = 0;
@@ -47,30 +50,47 @@ import ascii from '../data/ascii.json';
     // Percentage: eases toward 90 while loading, jumps to 100 at the finale.
     (function count() {
       if (stage === 2) return;
-      var p = Math.min(90, Math.round(90 * (1 - Math.exp(-(performance.now() - t0) / 900))));
-      pct.textContent = String(p);
+      pct.textContent = String(Math.min(90, Math.round(90 * (1 - Math.exp(-(performance.now() - t0) / 900)))));
       requestAnimationFrame(count);
     })();
 
-    // Scrambled-glyph decode: each character resolves at its own random moment.
-    function decode(el, dur, done) {
-      var text = el.dataset.text;
-      var n = text.length;
-      var at = new Float32Array(n);
-      for (var i = 0; i < n; i++) at[i] = Math.random() * 0.8;
+    // Scrambled-glyph decode on a canvas: every character resolves at its own
+    // random moment, in its own color.
+    function decode(cv, art, dur, done) {
+      var dpr = Math.min(2, devicePixelRatio || 1);
+      var fs = Math.min((innerWidth * 0.92) / (art.cols * 0.6), (innerHeight * 0.68) / art.rows);
+      var x = cv.getContext('2d');
+      x.font = fs + 'px ' + FONT;
+      var cw = x.measureText('M').width;
+      cv.width = Math.ceil(art.cols * cw * dpr);
+      cv.height = Math.ceil(art.rows * fs * dpr);
+      cv.style.width = art.cols * cw + 'px';
+      cv.style.height = art.rows * fs + 'px';
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      x.font = fs + 'px ' + FONT;
+      x.textBaseline = 'top';
+
+      var cells = []; // [char, px, py, color, revealAt]
+      var k = 0;
+      art.chars.split('\n').forEach(function (line, r) {
+        for (var c = 0; c < line.length; c++, k++) {
+          var color = art.colors ? '#' + art.colors.substr(k * 6, 6) : art.color;
+          if (line[c] !== ' ') cells.push([line[c], c * cw, r * fs, color, Math.random() * 0.8]);
+        }
+      });
+
       var start = performance.now();
-      el.hidden = false;
+      cv.hidden = false;
       (function frame(now) {
         var p = Math.min(1, (now - start) / dur);
-        var out = '';
-        for (var i = 0; i < n; i++) {
-          var c = text[i];
-          if (c === '\n' || c === ' ') out += c;
-          else if (p >= at[i] + 0.2) out += c;
-          else if (p >= at[i]) out += GLYPHS[(Math.random() * GLYPHS.length) | 0];
-          else out += ' ';
+        var last = '';
+        x.clearRect(0, 0, cv.width, cv.height);
+        for (var i = 0; i < cells.length; i++) {
+          var cell = cells[i];
+          if (p < cell[4]) continue;
+          if (cell[3] !== last) x.fillStyle = last = cell[3];
+          x.fillText(p >= cell[4] + 0.2 ? cell[0] : GLYPHS[(Math.random() * GLYPHS.length) | 0], cell[1], cell[2]);
         }
-        el.textContent = out;
         if (p < 1) raf = requestAnimationFrame(frame);
         else if (done) done();
       })(start);
@@ -82,7 +102,7 @@ import ascii from '../data/ascii.json';
       cancelAnimationFrame(raf);
       timers.forEach(clearTimeout);
       pct.textContent = '100';
-      photo.hidden = true;
+      me.hidden = true;
       if (!ers.hidden) ers.classList.add('is-collapse');
       L.classList.add('is-final');
       logo.classList.add('is-in');
@@ -107,34 +127,36 @@ import ascii from '../data/ascii.json';
       }, reduce ? 300 : 750);
     }
 
-    function ready() {
+    function waitForLoad() {
+      stage = 1;
+      if (loaded) later(finale, 400);
+    }
+    if (!loaded) addEventListener('load', function () {
       loaded = true;
       if (stage === 1) finale();
-    }
-    if (!loaded) addEventListener('load', ready);
+    });
     addEventListener('keydown', finale, { once: true });
     L.addEventListener('pointerdown', finale);
     setTimeout(finale, 7000); // never hold the page longer than this
 
-    if (reduce) {
-      stage = 1;
-      if (loaded) finale();
-      return;
-    }
+    if (reduce) return waitForLoad();
 
-    decode(photo, 1100, function () {
-      later(function () {
-        photo.classList.add('is-out');
-        later(function () {
-          photo.hidden = true;
-          ers.classList.add('is-glitch');
-          decode(ers, 800, function () {
-            stage = 1;
-            if (loaded) later(finale, 400);
-          });
-        }, 300);
-      }, 600);
-    });
+    fetch('/loader-art.json')
+      .then(function (r) { return r.json(); })
+      .then(function (art) {
+        if (stage === 2) return;
+        decode(me, art.me, 1200, function () {
+          later(function () {
+            me.classList.add('is-out');
+            later(function () {
+              me.hidden = true;
+              ers.classList.add('is-glitch');
+              decode(ers, art.ers, 800, waitForLoad);
+            }, 300);
+          }, 700);
+        });
+      })
+      .catch(waitForLoad);
   })();
 </script>
 
@@ -167,28 +189,16 @@ import ascii from '../data/ascii.json';
   }
 
   .art {
-    margin: 0;
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: min(calc(92vw / var(--cols) / 0.6), calc(68vh / var(--rows)));
-    line-height: 1;
-    letter-spacing: 0;
-    white-space: pre;
-    user-select: none;
     transition: opacity 300ms ease, transform 450ms var(--ease), filter 450ms var(--ease);
   }
 
-  .art--photo {
-    color: rgb(232 236 240 / 0.82);
-  }
-
-  .art--photo.is-out {
+  .art.is-out {
     opacity: 0;
     filter: blur(3px);
   }
 
   .art--ers {
-    color: #ff2a34;
-    text-shadow: 0 0 8px rgb(255 30 40 / 0.55);
+    filter: drop-shadow(0 0 6px rgb(255 30 40 / 0.55));
   }
 
   .art--ers.is-glitch {
