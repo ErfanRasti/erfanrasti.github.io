@@ -7,6 +7,9 @@
  *  - draws one still frame when the visitor prefers reduced motion,
  *  - pauses while the tab is hidden, caps at ~30 fps and 2x pixel density,
  *  - follows the accent color and light/dark theme live.
+ * Near the end of the page the waves calm down and fade, and at the very end
+ * the near lines bend into stacked chevrons, an upward arrow; clicking it
+ * scrolls smoothly back to the top.
  */
 ---
 
@@ -39,6 +42,12 @@
     -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 0%, transparent 75%);
     mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 0%, transparent 75%);
     opacity: 0.55;
+  }
+
+  /* Pointer over the arrow at the end of the page. */
+  :global(html.to-top),
+  :global(html.to-top *) {
+    cursor: pointer;
   }
 
   @media (prefers-contrast: more) {
@@ -74,10 +83,12 @@
 
     let w = 0;
     let h = 0;
+    let half = 0; // arrow half-width in px
     const resize = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       w = window.innerWidth;
       h = window.innerHeight;
+      half = Math.min(w * 0.08, 90);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -92,6 +103,40 @@
     }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => (ptr.ton = 0));
 
+    // End of page: fade grows over the last ~1.2 screens, the arrow over the last 0.3.
+    const end = { fade: 0, arrow: 0, tf: 0, ta: 0 };
+    const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+    const onScroll = () => {
+      const max = root.scrollHeight - h;
+      const left = max - window.scrollY;
+      const scrolls = max > h * 0.5;
+      end.tf = scrolls ? clamp01(1 - left / (h * 1.2)) : 0;
+      end.ta = scrolls && window.scrollY > h * 0.5 ? clamp01(1 - left / (h * 0.3)) : 0;
+      if (reduce.matches) {
+        end.fade = end.tf;
+        end.arrow = end.ta;
+        draw(12000);
+      }
+    };
+
+    // Clicks on the arrow (not on links or buttons) scroll back to the top.
+    let hover = 0;
+    const onArrow = (e: MouseEvent) =>
+      end.arrow > 0.6 &&
+      Math.abs(e.clientX - w / 2) < half &&
+      e.clientY > h * 0.7 &&
+      !(e.target as Element).closest?.('a, button, input, textarea, select, summary, label, [role="button"]');
+    window.addEventListener('pointermove', (e) => {
+      const on = onArrow(e);
+      hover = on ? 1 : 0;
+      root.classList.toggle('to-top', on);
+    }, { passive: true });
+    document.addEventListener('click', (e) => {
+      if (!onArrow(e)) return;
+      root.classList.remove('to-top');
+      window.scrollTo({ top: 0, behavior: reduce.matches ? 'auto' : 'smooth' });
+    });
+
     const surface = (x: number, z: number, t: number) =>
       0.55 * Math.sin(1.6 * x + 2.4 * z + 0.5 * t) +
       0.3 * Math.sin(2.9 * x - 1.7 * z - 0.35 * t + 1.1) +
@@ -103,11 +148,16 @@
       ptr.x += (ptr.tx - ptr.x) * ease;
       ptr.y += (ptr.ty - ptr.y) * ease;
       ptr.on += (ptr.ton - ptr.on) * ease;
+      end.fade += (end.tf - end.fade) * ease;
+      end.arrow += (end.ta - end.arrow) * 0.14;
+      const { fade, arrow } = end;
 
       // Camera: the horizon tilts and the field shifts slightly with the pointer.
       const horizon = h * (0.5 + 0.03 * ptr.y * ptr.on);
       const camX = -0.12 * ptr.x * ptr.on;
-      const amp = h * 0.05;
+      const amp = h * 0.05 * (1 - 0.7 * fade);
+      const calm = 1 - 0.8 * arrow; // lines straighten as the arrow forms
+      const peak = half * 1.1;
       // Pointer position on the surface (world x, depth z in [0, 1]).
       const px = ptr.x * 1.1;
       const pz = Math.min(1, Math.max(0, 1 - ((ptr.y + 1) / 2 * h - horizon) / (h - horizon)));
@@ -121,21 +171,24 @@
         const z = r / (ROWS - 1);
         const persp = 1 / (1 + 2.4 * z);
         const baseY = horizon + (h * 1.02 - horizon) * persp;
-        ctx.globalAlpha = Math.min(1, (0.05 + 0.32 * Math.pow(1 - z, 1.4)) * boost);
+        // The nearest rows (z < 0.32, the strip by the footer) form the arrow.
+        const rw = arrow * Math.max(0, 1 - z / 0.32);
+        ctx.globalAlpha = Math.min(1, (0.05 + 0.32 * Math.pow(1 - z, 1.4)) * boost * (1 - 0.6 * fade) + rw * (0.3 + 0.25 * hover));
         ctx.lineWidth = 0.5 + 1.1 * persp;
         ctx.beginPath();
         for (let c = 0; c <= COLS; c++) {
           const x = -SPAN + (2 * SPAN * c) / COLS;
-          let y = surface(x, z, t);
-          if (ptr.on > 0.01) {
+          let y = surface(x, z, t) * calm;
+          if (ptr.on > 0.01 && fade < 0.99) {
             const dx = x - px;
             const dz = (z - pz) * 2.2;
             const d2 = dx * dx + dz * dz;
             // Soft swell plus a small ripple ring around the pointer.
-            y += ptr.on * Math.exp(-d2 / 0.22) * (1.4 + 0.35 * Math.cos(Math.sqrt(d2) * 9 - t * 3));
+            y += (1 - fade) * ptr.on * Math.exp(-d2 / 0.22) * (1.4 + 0.35 * Math.cos(Math.sqrt(d2) * 9 - t * 3));
           }
           const sx = w / 2 + (x + camX * (1 - persp)) * (w / 2 / SPAN) * 1.25 * persp;
-          const sy = baseY - y * amp * persp;
+          let sy = baseY - y * amp * persp;
+          if (rw > 0) sy -= rw * peak * Math.max(0, 1 - Math.abs(sx - w / 2) / half);
           if (c === 0) ctx.moveTo(sx, sy);
           else ctx.lineTo(sx, sy);
         }
@@ -161,10 +214,13 @@
 
     readColors();
     resize();
+    onScroll();
     start();
 
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', () => {
       resize();
+      onScroll();
       if (reduce.matches) draw(12000);
     });
     document.addEventListener('visibilitychange', () => (document.hidden ? cancelAnimationFrame(raf) : start()));
