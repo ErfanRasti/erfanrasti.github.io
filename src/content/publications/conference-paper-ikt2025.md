@@ -11,7 +11,7 @@ summary: "DRL-based user-centric energy saving for dynamic 5G HetNets, the confe
 tags: ["Mobile Computing", "5G", "Energy Saving", "Deep Reinforcement Learning"]
 featured: true
 image: "/images/publications/conference-paper-ikt2025.webp"
-imageAlt: "DQN-based energy-saving controller with the anti-abrupt transition module"
+imageAlt: "Reward and loss of the DQN agent over 5,000 training steps with 100 users (Fig. 4 of the paper)"
 links: [{"label": "IEEE Xplore", "url": "https://ieeexplore.ieee.org/abstract/document/11626723"}, {"label": "Cite", "url": "/cite/rasti2025energy.bib"}, {"label": "Project", "url": "/projects/user-centric-energy-saving/"}]
 ---
 
