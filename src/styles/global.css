@@ -1971,11 +1971,9 @@ dialog:focus-visible {
   opacity: 1;
 }
 
-/* Interest badges sit over the graph and waves: frosted so the text stays readable. */
+/* Interest badges keep their colors; a light blur softens the graph behind them. */
 .hero__interests .chip {
-  color: var(--label);
-  background: color-mix(in srgb, var(--bg-elevated) 55%, transparent);
-  -webkit-backdrop-filter: blur(10px) saturate(160%);
-  backdrop-filter: blur(10px) saturate(160%);
-  box-shadow: inset 0 0 0 1px var(--hairline);
+  background: color-mix(in srgb, var(--fill-2) 75%, transparent);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
 }
