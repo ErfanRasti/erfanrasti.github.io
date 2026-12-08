@@ -262,6 +262,7 @@ const data = JSON.stringify({ nodes, level, edges });
 
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
+      const isPhone = phone.matches;
       const near = (x: number, y: number) => (ptr.on ? Math.max(0, 1 - Math.hypot(x - ptr.x, y - ptr.y) / 200) : 0);
 
       ctx.strokeStyle = accent;
@@ -300,7 +301,7 @@ const data = JSON.stringify({ nodes, level, edges });
 
           // Phones: item labels are fainter at rest, so the small strip reads
           // as a graph instead of a pile of text; touch brings them up.
-          const restAlpha = lvl === 1 && phone.matches ? 0.3 : LABEL_ALPHA[lvl];
+          const restAlpha = lvl === 1 && isPhone ? 0.3 : LABEL_ALPHA[lvl];
           const alpha = Math.min(1, restAlpha + (lvl === 2 ? 0.9 : 0.5) * k);
           if (alpha < 0.02) continue;
           ctx.font = `${hub && k > 0.35 ? '700 14px' : FONT[lvl]} system-ui, -apple-system, sans-serif`;
