@@ -12,7 +12,7 @@ tags: ["Mobile Computing", "5G", "Energy Saving", "Deep Reinforcement Learning"]
 featured: true
 image: "/images/publications/conference-paper-ikt2025.webp"
 imageAlt: "DQN-based energy-saving controller with the anti-abrupt transition module"
-links: [{"label": "Cite", "url": "/cite/rasti2025energy.bib"}, {"label": "Project", "url": "/projects/user-centric-energy-saving/"}]
+links: [{"label": "IEEE Xplore", "url": "https://ieeexplore.ieee.org/abstract/document/11626723"}, {"label": "Cite", "url": "/cite/rasti2025energy.bib"}, {"label": "Project", "url": "/projects/user-centric-energy-saving/"}]
 ---
 
 ## Abstract
