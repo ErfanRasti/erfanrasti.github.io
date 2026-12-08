@@ -55,8 +55,10 @@ const list = [
     font: inherit;
     font-size: 0.75rem;
     font-weight: 500;
-    color: var(--label-3);
-    background: var(--material-strong);
+    color: var(--label-2);
+    /* A light, see-through tint (like the interest badges) so it reads as
+       frosted glass in both themes, not a dark pill. */
+    background: color-mix(in srgb, var(--fill-2) 75%, transparent);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
     box-shadow: var(--glass-edge), var(--shadow-1);

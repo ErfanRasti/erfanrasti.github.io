@@ -8,8 +8,9 @@
  *  - pauses while the tab is hidden, caps at ~30 fps and 2x pixel density,
  *  - follows the accent color and light/dark theme live.
  * Near the end of the page the waves calm down and fade. Scrolling on past the
- * very end pulls in a rounded up-arrow in a ring, with the near lines lifting
- * toward it; clicking it scrolls smoothly back to the top.
+ * very end pushes a ball with an up-arrow up from below, under the wave
+ * sheet, which bulges over it in a rounded dome; clicking it scrolls smoothly
+ * back to the top.
  */
 ---
 
@@ -83,12 +84,10 @@
 
     let w = 0;
     let h = 0;
-    let half = 0; // arrow half-width in px
     const resize = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       w = window.innerWidth;
       h = window.innerHeight;
-      half = Math.min(w * 0.08, 90);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -149,9 +148,10 @@
     const arrowY = () => h - Math.min(110, h * 0.15);
     let hover = 0; // eased toward hoverT in draw
     let hoverT = 0;
+    let ballY = 0; // the ball's current center, set in draw
     const onArrow = (e: MouseEvent) =>
       end.arrow > 0.6 &&
-      Math.hypot(e.clientX - w / 2, e.clientY - arrowY()) < R + 14 &&
+      Math.hypot(e.clientX - w / 2, e.clientY - ballY) < R + 14 &&
       !(e.target as Element).closest?.('a, button, input, textarea, select, summary, label, [role="button"]');
     window.addEventListener('pointermove', (e) => {
       const on = onArrow(e);
@@ -163,12 +163,6 @@
       root.classList.remove('to-top');
       window.scrollTo({ top: 0, behavior: reduce.matches ? 'auto' : 'smooth' });
     });
-
-    // Arrow profile: a chevron with a rounded tip and soft shoulders (a
-    // softplus of 1 - smooth|u|), 1 at the center, easing to 0 past |u| = 1.
-    const S = 0.09;
-    const soft = (u: number) => S * Math.log1p(Math.exp((1 - Math.sqrt(u * u + 0.05)) / S));
-    const SOFT0 = soft(0);
 
     const surface = (x: number, z: number, t: number) =>
       0.55 * Math.sin(1.6 * x + 2.4 * z + 0.5 * t) +
@@ -191,8 +185,14 @@
       const horizon = h * (0.5 + 0.03 * ptr.y * ptr.on);
       const camX = -0.12 * ptr.x * ptr.on;
       const amp = h * 0.05 * (1 - 0.7 * fade);
-      const calm = 1 - 0.8 * arrow; // lines straighten as the arrow forms
-      const peak = half * 0.55; // the strings lift softly toward the ring
+      const calm = 1 - 0.8 * arrow; // lines straighten as the ball comes up
+      // The ball rises from below the screen to its place, bobbing gently.
+      const cx = w / 2;
+      const r = R * (1 + 0.06 * hover);
+      ballY = arrowY() - 3 * Math.sin(t * 2) * arrow + (1 - arrow) * (h - arrowY() + 3 * R);
+      // The sheet bulges over it: a rounded dome of height H and radius RB.
+      const H = r * 1.2;
+      const RB = r * 3;
       // Pointer position on the surface (world x, depth z in [0, 1]).
       const px = ptr.x * 1.1;
       const pz = Math.min(1, Math.max(0, 1 - ((ptr.y + 1) / 2 * h - horizon) / (h - horizon)));
@@ -206,7 +206,7 @@
         const z = r / (ROWS - 1);
         const persp = 1 / (1 + 2.4 * z);
         const baseY = horizon + (h * 1.02 - horizon) * persp;
-        // The nearest rows (z < 0.32, the strip by the footer) form the arrow.
+        // The nearest rows (the strip by the footer) brighten around the ball.
         const rw = arrow * Math.max(0, 1 - z / 0.32);
         ctx.globalAlpha = Math.min(1, (0.05 + 0.32 * Math.pow(1 - z, 1.4)) * boost * (1 - 0.6 * fade) + rw * (0.3 + 0.25 * hover));
         ctx.lineWidth = 0.5 + 1.1 * persp;
@@ -223,10 +223,9 @@
           }
           const sx = w / 2 + (x + camX * (1 - persp)) * (w / 2 / SPAN) * 1.25 * persp;
           let sy = baseY - y * amp * persp;
-          if (rw > 0) {
-            // A slow ripple runs up the stacked chevrons; hover lifts them a little.
-            const lift = 1 + 0.1 * Math.sin(t * 2.2 - z * 9) + 0.15 * hover;
-            sy -= rw * peak * lift * (soft((sx - w / 2) / half) / SOFT0);
+          if (arrow > 0.01) {
+            const q2 = ((sx - cx) ** 2 + (sy - ballY) ** 2) / (RB * RB);
+            if (q2 < 1) sy -= H * (1 - q2) * (1 - q2);
           }
           if (c === 0) ctx.moveTo(sx, sy);
           else ctx.lineTo(sx, sy);
@@ -235,15 +234,12 @@
       }
 
       if (arrow > 0.01) {
-        // A ring that traces itself in, and a rounded arrow that rises into it.
-        const cx = w / 2;
-        const cy = arrowY() - 3 * Math.sin(t * 2) * arrow;
-        const r = R * (1 + 0.06 * hover);
-        // Keep the strings out of the ring.
+        // The ball under the sheet: strings over it are dimmed, like thin paper.
+        const cy = ballY;
         ctx.globalCompositeOperation = 'destination-out';
-        ctx.globalAlpha = arrow;
+        ctx.globalAlpha = 0.65;
         ctx.beginPath();
-        ctx.arc(cx, cy, r + 3, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalCompositeOperation = 'source-over';
         ctx.lineCap = 'round';
@@ -258,16 +254,15 @@
         }
         ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * arrow);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.stroke();
-        const rise = (1 - arrow) * 10; // the arrow slides up into place
         ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.moveTo(cx, cy + 10 + rise);
-        ctx.lineTo(cx, cy - 10 + rise);
-        ctx.moveTo(cx - 8, cy - 2 + rise);
-        ctx.lineTo(cx, cy - 10 + rise);
-        ctx.lineTo(cx + 8, cy - 2 + rise);
+        ctx.moveTo(cx, cy + 10);
+        ctx.lineTo(cx, cy - 10);
+        ctx.moveTo(cx - 8, cy - 2);
+        ctx.lineTo(cx, cy - 10);
+        ctx.lineTo(cx + 8, cy - 2);
         ctx.stroke();
         ctx.lineCap = 'butt';
       }
