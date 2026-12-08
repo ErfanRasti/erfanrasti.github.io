@@ -1,35 +1,57 @@
 ---
 /**
  * Interactive graph of skills, interests and core capabilities, drawn behind
- * the hero. Three hubs link to their items; items listed under more than one
- * hub become a single shared node. The cursor pushes nodes away, so the graph
+ * the hero. Three hubs link to their items, and each skill category has a
+ * sub-graph of its individual skills. Items that appear in more than one place
+ * become a single shared node. The cursor pushes nodes away, so the graph
  * reshapes as it moves. Decorative only: the same lists are shown as text in
  * the hero (interests) and the Skills section.
  */
 import { profile } from '../data/profile';
 
-const hubs = [
-  { label: 'Skills', items: profile.skills.map((s) => s.name) },
-  { label: 'Interests', items: profile.interests },
-  { label: 'Core capabilities', items: profile.capabilities },
-];
-
-// Nodes: hubs first, then unique items; edges link hub index -> item index.
-const nodes: string[] = hubs.map((h) => h.label);
-const edges: [number, number][] = [];
-const index = new Map<string, number>();
-hubs.forEach((hub, hi) => {
-  for (const item of hub.items) {
-    const key = item.toLowerCase().replace(/[^a-z0-9]+/g, '');
-    let i = index.get(key);
-    if (i === undefined) {
-      i = nodes.push(item) - 1;
-      index.set(key, i);
-    }
-    edges.push([hi, i]);
+// Split "A, B (x, y), C" on top-level commas only.
+const splitItems = (s: string) => {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of s) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (ch === ',' && depth === 0) {
+      out.push(cur);
+      cur = '';
+    } else cur += ch;
   }
-});
-const data = JSON.stringify({ nodes, edges, hubs: hubs.length });
+  return [...out, cur];
+};
+// Short graph label: drop parenthetical detail.
+const short = (s: string) => s.replace(/\s*\([^)]*\)/g, '').trim();
+
+const nodes: string[] = [];
+const level: number[] = []; // 0 hub, 1 category or item, 2 individual skill
+const edges: [number, number][] = []; // [parent, child]
+const index = new Map<string, number>();
+const add = (label: string, lvl: number, parent?: number) => {
+  const key = label.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  let i = index.get(key);
+  if (i === undefined) {
+    i = nodes.push(label) - 1;
+    level.push(lvl);
+    index.set(key, i);
+  }
+  if (parent !== undefined && parent !== i) edges.push([parent, i]);
+  return i;
+};
+
+const skillsHub = add('Skills', 0);
+const interestsHub = add('Interests', 0);
+const capabilitiesHub = add('Core capabilities', 0);
+const categories = profile.skills.map((s) => add(s.name, 1, skillsHub));
+profile.interests.forEach((i) => add(i, 1, interestsHub));
+profile.capabilities.forEach((c) => add(c, 1, capabilitiesHub));
+profile.skills.forEach((s, k) => splitItems(s.items).forEach((item) => add(short(item), 2, categories[k])));
+
+const data = JSON.stringify({ nodes, level, edges });
 ---
 
 <canvas class="skill-graph" data-skill-graph={data} aria-hidden="true"></canvas>
@@ -52,7 +74,7 @@ const data = JSON.stringify({ nodes, edges, hubs: hubs.length });
 </style>
 
 <script>
-  type Node = { label: string; hub: boolean; x: number; y: number; vx: number; vy: number; hx: number; hy: number; seed: number };
+  type Node = { label: string; level: number; x: number; y: number; vx: number; vy: number; hx: number; hy: number; seed: number };
 
   const canvas = document.querySelector<HTMLCanvasElement>('[data-skill-graph]');
   const ctx = canvas?.getContext('2d');
@@ -61,7 +83,7 @@ const data = JSON.stringify({ nodes, edges, hubs: hubs.length });
   if (canvas && ctx && host && window.matchMedia('(min-width: 901px)').matches) {
     const root = document.documentElement;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const data = JSON.parse(canvas.dataset.skillGraph || '{}') as { nodes: string[]; edges: [number, number][]; hubs: number };
+    const data = JSON.parse(canvas.dataset.skillGraph || '{}') as { nodes: string[]; level: number[]; edges: [number, number][] };
 
     let w = 0;
     let h = 0;
@@ -74,45 +96,45 @@ const data = JSON.stringify({ nodes, edges, hubs: hubs.length });
     };
 
     // Graph lives in the right part of the hero, below the avatar.
-    const region = () => ({ x0: w * 0.62, x1: w * 0.9, y0: h * 0.4, y1: h * 0.95 });
+    const region = () => ({ x0: w * 0.6, x1: w * 0.92, y0: h * 0.38, y1: h * 0.97 });
     let placed = false;
     const hubHome = [
-      [0.3, 0.2],
-      [0.78, 0.45],
+      [0.3, 0.18],
+      [0.8, 0.46],
       [0.38, 0.8],
     ];
 
     const nodes: Node[] = data.nodes.map((text, i) => ({
       label: text,
-      hub: i < data.hubs,
+      level: data.level[i],
       x: 0, y: 0, vx: 0, vy: 0, hx: 0, hy: 0,
       seed: i * 1.37,
     }));
-    // Each item's hubs, used to place items near their hub(s).
-    const hubsOf: number[][] = nodes.map(() => []);
-    const degree = new Array(data.hubs).fill(0);
-    for (const [a, b] of data.edges) {
-      hubsOf[b].push(a);
-      degree[a]++;
+    const parentsOf: number[][] = nodes.map(() => []);
+    const degree = nodes.map(() => 0);
+    for (const [p, c] of data.edges) {
+      parentsOf[c].push(p);
+      degree[p]++;
     }
-    // Bigger clusters get longer springs so their labels have room.
-    const rest = degree.map((d: number) => 55 + 13 * Math.sqrt(d));
+    // Spring length per parent: longer for hubs and for bigger families.
+    const rest = nodes.map((n, i) => (n.level === 0 ? 55 + 13 * Math.sqrt(degree[i]) : 26 + 7 * Math.sqrt(degree[i])));
 
     const layout = () => {
       const r = region();
       const rw = r.x1 - r.x0;
       const rh = r.y1 - r.y0;
+      // Parents always come before children, so one pass in index order works.
       nodes.forEach((n, i) => {
-        if (n.hub) {
+        if (n.level === 0) {
           n.hx = r.x0 + hubHome[i][0] * rw;
           n.hy = r.y0 + hubHome[i][1] * rh;
         } else {
-          // Average of its hubs, pushed outward on a deterministic angle.
-          const hs = hubsOf[i];
-          const cx = hs.reduce((s, k) => s + r.x0 + hubHome[k][0] * rw, 0) / hs.length;
-          const cy = hs.reduce((s, k) => s + r.y0 + hubHome[k][1] * rh, 0) / hs.length;
+          // Average of its parents' homes, pushed outward on a fixed angle.
+          const ps = parentsOf[i];
+          const cx = ps.reduce((s, k) => s + nodes[k].hx, 0) / ps.length;
+          const cy = ps.reduce((s, k) => s + nodes[k].hy, 0) / ps.length;
           const ang = n.seed * 2.4;
-          const rad = (hs.length > 1 ? 0.04 : 0.16) * Math.min(rw, rh) + ((i * 37) % 60);
+          const rad = ps.length > 1 ? 14 : n.level === 1 ? 0.16 * Math.min(rw, rh) + ((i * 37) % 60) : 34 + ((i * 23) % 22);
           n.hx = cx + Math.cos(ang) * rad;
           n.hy = cy + Math.sin(ang) * rad;
         }
@@ -146,8 +168,13 @@ const data = JSON.stringify({ nodes, edges, hubs: hubs.length });
 
     const step = (t: number) => {
       const n = nodes.length;
+      // Soft walls keep the graph out of the text column and on screen.
+      const left = region().x0 - 10;
+      const right = w - 90;
       for (let i = 0; i < n; i++) {
         const a = nodes[i];
+        if (a.x < left) a.vx += (left - a.x) * 0.15;
+        else if (a.x > right) a.vx -= (a.x - right) * 0.15;
         // Spring to a slowly drifting home position.
         const hx = a.hx + Math.sin(t * 0.25 + a.seed) * 10;
         const hy = a.hy + Math.cos(t * 0.21 + a.seed * 1.3) * 8;
@@ -161,7 +188,7 @@ const data = JSON.stringify({ nodes, edges, hubs: hubs.length });
           const dy = a.y - b.y;
           const d2 = dx * dx * 0.25 + dy * dy + 0.01;
           if (d2 > 4000) continue;
-          const f = 90 / d2;
+          const f = 70 / d2;
           a.vx += dx * f;
           a.vy += dy * f;
           b.vx -= dx * f;
@@ -179,14 +206,14 @@ const data = JSON.stringify({ nodes, edges, hubs: hubs.length });
           }
         }
       }
-      // Edges act as springs toward a rest length.
-      for (const [ai, bi] of data.edges) {
-        const a = nodes[ai];
-        const b = nodes[bi];
+      // Edges act as springs toward their parent's rest length.
+      for (const [pi, ci] of data.edges) {
+        const a = nodes[pi];
+        const b = nodes[ci];
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const d = Math.hypot(dx, dy) + 0.01;
-        const f = (d - rest[ai]) * 0.0025;
+        const f = (d - rest[pi]) * 0.0025;
         a.vx += (dx / d) * f;
         a.vy += (dy / d) * f;
         b.vx -= (dx / d) * f;
@@ -200,16 +227,22 @@ const data = JSON.stringify({ nodes, edges, hubs: hubs.length });
       }
     };
 
+    // Per-level look: hubs, categories/items, individual skills.
+    const DOT = [4.5, 2.4, 1.7];
+    const FONT = ['600 13px', '12px', '10.5px'];
+    const LABEL_ALPHA = [0.75, 0.22, 0.14];
+    const EDGE_ALPHA = [0.1, 0.07];
+
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
       const near = (x: number, y: number) => (ptr.on ? Math.max(0, 1 - Math.hypot(x - ptr.x, y - ptr.y) / 220) : 0);
 
       ctx.strokeStyle = accent;
       ctx.lineWidth = 1;
-      for (const [ai, bi] of data.edges) {
-        const a = nodes[ai];
-        const b = nodes[bi];
-        ctx.globalAlpha = 0.1 + 0.3 * near((a.x + b.x) / 2, (a.y + b.y) / 2);
+      for (const [pi, ci] of data.edges) {
+        const a = nodes[pi];
+        const b = nodes[ci];
+        ctx.globalAlpha = EDGE_ALPHA[Math.min(1, a.level)] + 0.3 * near((a.x + b.x) / 2, (a.y + b.y) / 2);
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
@@ -219,15 +252,16 @@ const data = JSON.stringify({ nodes, edges, hubs: hubs.length });
       ctx.textBaseline = 'middle';
       for (const n of nodes) {
         const k = near(n.x, n.y);
-        ctx.globalAlpha = n.hub ? 0.7 : 0.35 + 0.5 * k;
+        const hub = n.level === 0;
+        ctx.globalAlpha = hub ? 0.7 : 0.3 + 0.55 * k;
         ctx.fillStyle = accent;
         ctx.beginPath();
-        ctx.arc(n.x, n.y, n.hub ? 4.5 : 2.4 + k * 1.2, 0, Math.PI * 2);
+        ctx.arc(n.x, n.y, DOT[n.level] + (hub ? 0 : k * 1.2), 0, Math.PI * 2);
         ctx.fill();
-        ctx.font = n.hub ? '600 13px system-ui, -apple-system, sans-serif' : '12px system-ui, -apple-system, sans-serif';
-        ctx.fillStyle = n.hub ? accent : label;
-        ctx.globalAlpha = n.hub ? 0.75 : 0.22 + 0.68 * k;
-        ctx.fillText(n.label, n.x + (n.hub ? 9 : 6), n.y);
+        ctx.font = `${FONT[n.level]} system-ui, -apple-system, sans-serif`;
+        ctx.fillStyle = hub ? accent : label;
+        ctx.globalAlpha = hub ? LABEL_ALPHA[0] : LABEL_ALPHA[n.level] + 0.7 * k;
+        ctx.fillText(n.label, n.x + (hub ? 9 : 5), n.y);
       }
       ctx.globalAlpha = 1;
     };

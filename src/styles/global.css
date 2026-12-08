@@ -272,19 +272,8 @@ dialog:focus-visible {
   text-decoration: none;
 }
 
-/* Round logo badge: a light material circle with the lettering inside. */
-.nav__logo {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--bg-elevated);
-  box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1);
-}
-
 .nav__brand img {
-  width: 20px;
+  width: 30px;
   height: auto;
 }
 
