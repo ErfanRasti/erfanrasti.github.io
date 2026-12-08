@@ -159,6 +159,11 @@ p {
   border-radius: 6px;
 }
 
+/* Dialogs receive focus when opened; their own ring is just noise. */
+dialog:focus-visible {
+  outline: none;
+}
+
 .skip-link {
   position: fixed;
   top: 8px;

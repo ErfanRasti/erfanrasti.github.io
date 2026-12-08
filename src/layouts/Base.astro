@@ -2,6 +2,8 @@
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import WaveBackground from '../components/WaveBackground.astro';
+import Loader from '../components/Loader.astro';
+import Shortcuts from '../components/Shortcuts.astro';
 import { profile } from '../data/profile';
 
 interface Props {
@@ -86,6 +88,7 @@ const nav = [
     </script>
   </head>
   <body>
+    <Loader />
     <a class="skip-link" href="#main">Skip to content</a>
     <WaveBackground />
 
@@ -112,7 +115,7 @@ const nav = [
           </ul>
         </nav>
         <div class="nav__actions">
-          <button class="icon-btn" type="button" data-search-open aria-label="Search (⌘K)" title="Search (⌘K)">
+          <button class="icon-btn" type="button" data-search-open aria-label="Search (⌘K or /)" title="Search (⌘K or /)">
             <Icon name="search" />
           </button>
           <div class="accent" data-accent-root>
@@ -124,7 +127,7 @@ const nav = [
               aria-expanded="false"
               aria-controls="accent-panel"
               aria-label="Accent color"
-              title="Accent color"
+              title="Accent color (A)"
             >
               <Icon name="swatch" />
             </button>
@@ -151,7 +154,7 @@ const nav = [
               <p class="accent__name" data-accent-name aria-live="polite">Cyan</p>
             </div>
           </div>
-          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode" title="Toggle dark mode">
+          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode" title="Toggle dark mode (T)">
             <Icon name="moon" class="icon-moon" />
             <Icon name="sun" class="icon-sun" />
           </button>
@@ -384,5 +387,6 @@ const nav = [
         targets.forEach((el) => io.observe(el));
       }
     </script>
+    <Shortcuts />
   </body>
 </html>
