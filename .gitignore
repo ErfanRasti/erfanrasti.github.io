@@ -26,3 +26,16 @@ pnpm-debug.log*
 Thumbs.db
 Desktop.ini
 *~
+
+# Local tool output (knowledge graph, code index, agent worktrees/settings)
+graphify-out/
+.codegraph/
+.claude/
+
+# ASCII art renders saved by ascii-image-converter (-s .)
+*-ascii-art.png
+
+# Leftovers from the old Hugo site
+resources/
+.hugo_build.lock
+hugo_stats.json
