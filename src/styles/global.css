@@ -904,7 +904,12 @@ dialog:focus-visible {
   height: 100%;
   object-fit: cover;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--hairline), var(--shadow-3);
+  /* Soft shadow falling down-left, plus an accent glow so it shows in dark mode. */
+  box-shadow:
+    0 0 0 1px var(--hairline),
+    var(--shadow-3),
+    -22px 18px 44px rgb(0 0 0 / 0.16),
+    -30px 10px 70px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .avatar__status {
