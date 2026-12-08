@@ -1,40 +1,140 @@
 ---
 /**
- * First-visit loading animation: the logo settles in while a wave draws
- * itself underneath, then the overlay dissolves (fade, slight blur and scale).
- * Shown at most ~0.7 s, once per browser session, and never without JS.
+ * First-visit loading sequence (once per browser session, never without JS):
+ *  1. ASCII art of me at my desk decodes in from scrambled glyphs.
+ *  2. It fades and the ERS logo decodes in red ASCII with a short glitch.
+ *  3. When the page has loaded, the ASCII collapses into the real logo with a
+ *     glow and a shockwave ring, then the logo flies into its place next to my
+ *     name in the navbar while the screen fades away.
+ * A click or any key skips to step 3. Reduced motion: logo only, then a fade.
  */
+import ascii from '../data/ascii.json';
 ---
 
 <div class="loader" data-loader aria-hidden="true">
-  <div class="loader__mark">
-    <img src="/favicon.png" alt="" width="56" height="56" />
-    <svg class="loader__wave" viewBox="0 0 120 24" fill="none">
-      <path d="M0 12 Q7.5 0 15 12 T30 12 T45 12 T60 12 T75 12 T90 12 T105 12 T120 12" pathLength="1"></path>
-    </svg>
-  </div>
+  <pre class="art art--photo" data-art="photo" data-text={ascii.photo.text} style={`--cols:${ascii.photo.cols};--rows:${ascii.photo.rows}`} hidden></pre>
+  <pre class="art art--ers" data-art="ers" data-text={ascii.ers.text} style={`--cols:${ascii.ers.cols};--rows:${ascii.ers.rows}`} hidden></pre>
+  <div class="loader__ring" data-ring></div>
+  <img class="loader__logo" data-logo src="/images/ers-logo-480.webp" alt="" width="240" height="240" />
+  <p class="loader__status"><span>erfanrasti.github.io</span> · loading <span data-pct>0</span>%<span class="caret"></span></p>
 </div>
 
 <script is:inline>
   (function () {
-    var l = document.querySelector('[data-loader]');
-    if (!l) return;
+    var L = document.querySelector('[data-loader]');
+    if (!L) return;
     var seen = null;
     try { seen = sessionStorage.getItem('loaded'); sessionStorage.setItem('loaded', '1'); } catch (e) {}
-    if (seen) { l.remove(); return; }
+    if (seen) { L.remove(); return; }
+
+    var root = document.documentElement;
+    root.classList.add('is-loading');
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var photo = L.querySelector('[data-art="photo"]');
+    var ers = L.querySelector('[data-art="ers"]');
+    var logo = L.querySelector('[data-logo]');
+    var ring = L.querySelector('[data-ring]');
+    var pct = L.querySelector('[data-pct]');
+    var GLYPHS = '!<>-_\\/[]{}=+*^?#%@$&01';
+    var loaded = document.readyState === 'complete';
+    var stage = 0; // 0 decoding, 1 waiting for load, 2 finale started
+    var raf = 0;
+    var timers = [];
     var t0 = performance.now();
-    var finished = false;
-    function done() {
-      if (finished) return;
-      finished = true;
-      setTimeout(function () {
-        l.classList.add('is-done');
-        setTimeout(function () { l.remove(); }, 600);
-      }, Math.max(0, 700 - (performance.now() - t0)));
+
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+
+    // Percentage: eases toward 90 while loading, jumps to 100 at the finale.
+    (function count() {
+      if (stage === 2) return;
+      var p = Math.min(90, Math.round(90 * (1 - Math.exp(-(performance.now() - t0) / 900))));
+      pct.textContent = String(p);
+      requestAnimationFrame(count);
+    })();
+
+    // Scrambled-glyph decode: each character resolves at its own random moment.
+    function decode(el, dur, done) {
+      var text = el.dataset.text;
+      var n = text.length;
+      var at = new Float32Array(n);
+      for (var i = 0; i < n; i++) at[i] = Math.random() * 0.8;
+      var start = performance.now();
+      el.hidden = false;
+      (function frame(now) {
+        var p = Math.min(1, (now - start) / dur);
+        var out = '';
+        for (var i = 0; i < n; i++) {
+          var c = text[i];
+          if (c === '\n' || c === ' ') out += c;
+          else if (p >= at[i] + 0.2) out += c;
+          else if (p >= at[i]) out += GLYPHS[(Math.random() * GLYPHS.length) | 0];
+          else out += ' ';
+        }
+        el.textContent = out;
+        if (p < 1) raf = requestAnimationFrame(frame);
+        else if (done) done();
+      })(start);
     }
-    if (document.readyState === 'complete') done();
-    else window.addEventListener('load', done);
-    setTimeout(done, 2500); // never hold the page longer than this
+
+    function finale() {
+      if (stage === 2) return;
+      stage = 2;
+      cancelAnimationFrame(raf);
+      timers.forEach(clearTimeout);
+      pct.textContent = '100';
+      photo.hidden = true;
+      if (!ers.hidden) ers.classList.add('is-collapse');
+      L.classList.add('is-final');
+      logo.classList.add('is-in');
+      ring.classList.add('is-go');
+      setTimeout(exit, reduce ? 350 : 1000);
+    }
+
+    // The logo flies to the navbar brand image; everything else fades away.
+    function exit() {
+      var target = document.querySelector('.nav__brand img');
+      if (target && !reduce) {
+        var a = logo.getBoundingClientRect();
+        var b = target.getBoundingClientRect();
+        var dx = b.left + b.width / 2 - (a.left + a.width / 2);
+        var dy = b.top + b.height / 2 - (a.top + a.height / 2);
+        logo.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + b.width / a.width + ')';
+      }
+      L.classList.add('is-exit');
+      setTimeout(function () {
+        L.remove();
+        root.classList.remove('is-loading');
+      }, reduce ? 300 : 750);
+    }
+
+    function ready() {
+      loaded = true;
+      if (stage === 1) finale();
+    }
+    if (!loaded) addEventListener('load', ready);
+    addEventListener('keydown', finale, { once: true });
+    L.addEventListener('pointerdown', finale);
+    setTimeout(finale, 7000); // never hold the page longer than this
+
+    if (reduce) {
+      stage = 1;
+      if (loaded) finale();
+      return;
+    }
+
+    decode(photo, 1100, function () {
+      later(function () {
+        photo.classList.add('is-out');
+        later(function () {
+          photo.hidden = true;
+          ers.classList.add('is-glitch');
+          decode(ers, 800, function () {
+            stage = 1;
+            if (loaded) later(finale, 400);
+          });
+        }, 300);
+      }, 600);
+    });
   })();
 </script>
 
@@ -49,68 +149,169 @@
     z-index: 200;
     display: grid;
     place-items: center;
-    background: var(--bg);
-    transition: opacity 500ms var(--ease), transform 500ms var(--ease), filter 500ms var(--ease);
+    background: #000;
+    color: #e8e8ed;
+    overflow: hidden;
+    cursor: pointer;
+    transition: background-color 700ms var(--ease);
   }
 
-  :global(.js) .loader.is-done {
+  :global(html.is-loading) {
+    overflow: hidden;
+  }
+
+  .art,
+  .loader__logo,
+  .loader__ring {
+    grid-area: 1 / 1;
+  }
+
+  .art {
+    margin: 0;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: min(calc(92vw / var(--cols) / 0.6), calc(68vh / var(--rows)));
+    line-height: 1;
+    letter-spacing: 0;
+    white-space: pre;
+    user-select: none;
+    transition: opacity 300ms ease, transform 450ms var(--ease), filter 450ms var(--ease);
+  }
+
+  .art--photo {
+    color: rgb(232 236 240 / 0.82);
+  }
+
+  .art--photo.is-out {
     opacity: 0;
-    transform: scale(1.03);
+    filter: blur(3px);
+  }
+
+  .art--ers {
+    color: #ff2a34;
+    text-shadow: 0 0 8px rgb(255 30 40 / 0.55);
+  }
+
+  .art--ers.is-glitch {
+    animation: glitch 900ms steps(1) 1;
+  }
+
+  .art--ers.is-collapse {
+    opacity: 0;
+    transform: scale(0.35);
     filter: blur(6px);
+  }
+
+  @keyframes glitch {
+    0%, 100% { transform: none; opacity: 1; }
+    8% { transform: translate(-6px, 1px) skewX(-6deg); opacity: 0.8; }
+    16% { transform: translate(5px, -1px); }
+    24% { transform: none; opacity: 1; }
+    52% { transform: translate(3px, 0) skewX(4deg); opacity: 0.7; }
+    60% { transform: none; opacity: 1; }
+  }
+
+  .loader__logo {
+    width: min(240px, 42vmin);
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 22%;
+    opacity: 0;
+    transform: scale(1.35);
+    filter: blur(14px);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+    transition: opacity 600ms var(--ease), transform 600ms var(--ease), filter 600ms var(--ease), box-shadow 900ms ease;
+  }
+
+  .loader__logo.is-in {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 0 90px rgb(255 30 40 / 0.55);
+  }
+
+  .loader__ring {
+    width: min(240px, 42vmin);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid rgb(255 42 52 / 0.9);
+    opacity: 0;
     pointer-events: none;
   }
 
-  .loader__mark {
-    display: grid;
-    justify-items: center;
-    gap: 0.9rem;
+  .loader__ring.is-go {
+    animation: shock 900ms var(--ease) 120ms both;
   }
 
-  .loader__mark img {
-    width: 56px;
-    height: 56px;
-    border-radius: 14px;
-    box-shadow: var(--shadow-2);
-    animation: mark-in 600ms var(--ease) both;
+  @keyframes shock {
+    from { opacity: 0.9; transform: scale(0.6); }
+    to { opacity: 0; transform: scale(3.2); border-width: 1px; }
   }
 
-  .loader__wave {
-    width: 120px;
-    height: 24px;
-    stroke: var(--accent);
-    stroke-width: 2;
-    stroke-linecap: round;
+  .loader__status {
+    position: absolute;
+    left: 50%;
+    bottom: max(1.5rem, 5vh);
+    transform: translateX(-50%);
+    margin: 0;
+    font: 500 0.8125rem/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    color: #8e8e93;
+    white-space: nowrap;
+    transition: opacity 300ms ease;
   }
 
-  .loader__wave path {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation: wave-draw 900ms var(--ease) 100ms forwards;
+  .loader__status span:first-child {
+    color: #e8e8ed;
   }
 
-  @keyframes mark-in {
-    from {
-      opacity: 0;
-      transform: scale(0.9);
-      filter: blur(4px);
-    }
+  .caret {
+    display: inline-block;
+    width: 0.55em;
+    height: 1em;
+    margin-left: 0.3em;
+    vertical-align: -0.15em;
+    background: #ff2a34;
+    animation: blink 1s steps(1) infinite;
   }
 
-  @keyframes wave-draw {
-    to {
-      stroke-dashoffset: 0;
-    }
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+
+  .is-final .loader__status {
+    opacity: 0;
+  }
+
+  /* Exit: the backdrop clears while the logo flies to the navbar. */
+  :global(.js) .loader.is-exit {
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .is-exit .loader__logo {
+    box-shadow: none;
+    border-radius: 7px;
+    transition: transform 700ms var(--ease), border-radius 700ms var(--ease), box-shadow 300ms ease;
+  }
+
+  .is-exit .loader__ring,
+  .is-exit .art {
+    opacity: 0;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .loader__mark img,
-    .loader__wave path {
-      animation: none;
-      stroke-dashoffset: 0;
-    }
-    :global(.js) .loader.is-done {
+    .loader__logo {
       transform: none;
       filter: none;
+      transition: opacity 250ms ease;
+    }
+    .loader__ring.is-go,
+    .art--ers.is-glitch,
+    .caret {
+      animation: none;
+    }
+    :global(.js) .loader.is-exit {
+      opacity: 0;
+      transition: opacity 300ms ease;
     }
   }
 </style>
