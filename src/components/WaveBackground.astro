@@ -7,9 +7,9 @@
  *  - draws one still frame when the visitor prefers reduced motion,
  *  - pauses while the tab is hidden, caps at ~30 fps and 2x pixel density,
  *  - follows the accent color and light/dark theme live.
- * Near the end of the page the waves calm down and fade, and at the very end
- * the near lines bend into stacked chevrons, an upward arrow; clicking it
- * scrolls smoothly back to the top.
+ * Near the end of the page the waves calm down and fade. Scrolling on past the
+ * very end pulls in a rounded up-arrow in a ring, with the near lines lifting
+ * toward it; clicking it scrolls smoothly back to the top.
  */
 ---
 
@@ -103,29 +103,55 @@
     }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => (ptr.ton = 0));
 
-    // End of page: fade grows over the last ~1.2 screens, the arrow over the last 0.3.
-    const end = { fade: 0, arrow: 0, tf: 0, ta: 0 };
+    // End of page: the waves fade over the last ~1.2 screens. The arrow is not
+    // shown by itself: once at the bottom, scrolling on (wheel, touch or keys)
+    // fills `pull`; a full pull latches the arrow, a partial one fades away.
+    const end = { fade: 0, arrow: 0, tf: 0, pull: 0, latched: false, atEnd: false };
     const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+    const settle = () => {
+      if (!reduce.matches) return;
+      end.fade = end.tf;
+      end.arrow = end.latched ? 1 : end.pull;
+      draw(12000);
+    };
     const onScroll = () => {
       const max = root.scrollHeight - h;
       const left = max - window.scrollY;
-      const scrolls = max > h * 0.5;
-      end.tf = scrolls ? clamp01(1 - left / (h * 1.2)) : 0;
-      end.ta = scrolls && window.scrollY > h * 0.5 ? clamp01(1 - left / (h * 0.3)) : 0;
-      if (reduce.matches) {
-        end.fade = end.tf;
-        end.arrow = end.ta;
-        draw(12000);
+      end.tf = max > h * 0.5 ? clamp01(1 - left / (h * 1.2)) : 0;
+      end.atEnd = max > h * 0.5 && left <= 2;
+      if (!end.atEnd) {
+        end.pull = 0;
+        end.latched = false;
       }
+      settle();
     };
+    const overscroll = (amount: number) => {
+      if (!end.atEnd || amount <= 0 || end.latched) return;
+      end.pull = clamp01(end.pull + amount);
+      if (end.pull >= 1) end.latched = true;
+      settle();
+    };
+    window.addEventListener('wheel', (e) => overscroll(e.deltaY / 500), { passive: true });
+    let touchY = 0;
+    window.addEventListener('touchstart', (e) => (touchY = e.touches[0].clientY), { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      const y = e.touches[0].clientY;
+      overscroll((touchY - y) / 260);
+      touchY = y;
+    }, { passive: true });
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowDown', 'PageDown', 'End', ' '].includes(e.key)) overscroll(0.4);
+    });
 
-    // Clicks on the arrow (not on links or buttons) scroll back to the top.
+    // The arrow: a ring at the bottom center. Clicks on it (not on links or
+    // buttons) scroll back to the top.
+    const R = 24;
+    const arrowY = () => h - Math.min(110, h * 0.15);
     let hover = 0; // eased toward hoverT in draw
     let hoverT = 0;
     const onArrow = (e: MouseEvent) =>
       end.arrow > 0.6 &&
-      Math.abs(e.clientX - w / 2) < half &&
-      e.clientY > h * 0.7 &&
+      Math.hypot(e.clientX - w / 2, e.clientY - arrowY()) < R + 14 &&
       !(e.target as Element).closest?.('a, button, input, textarea, select, summary, label, [role="button"]');
     window.addEventListener('pointermove', (e) => {
       const on = onArrow(e);
@@ -156,7 +182,8 @@
       ptr.y += (ptr.ty - ptr.y) * ease;
       ptr.on += (ptr.ton - ptr.on) * ease;
       end.fade += (end.tf - end.fade) * ease;
-      end.arrow += (end.ta - end.arrow) * 0.14;
+      if (!end.latched) end.pull = Math.max(0, end.pull - 0.012); // a partial pull fades
+      end.arrow += ((end.latched ? 1 : end.pull) - end.arrow) * 0.18;
       hover += (hoverT - hover) * 0.15;
       const { fade, arrow } = end;
 
@@ -165,7 +192,7 @@
       const camX = -0.12 * ptr.x * ptr.on;
       const amp = h * 0.05 * (1 - 0.7 * fade);
       const calm = 1 - 0.8 * arrow; // lines straighten as the arrow forms
-      const peak = half * 1.1;
+      const peak = half * 0.55; // the strings lift softly toward the ring
       // Pointer position on the surface (world x, depth z in [0, 1]).
       const px = ptr.x * 1.1;
       const pz = Math.min(1, Math.max(0, 1 - ((ptr.y + 1) / 2 * h - horizon) / (h - horizon)));
@@ -198,13 +225,51 @@
           let sy = baseY - y * amp * persp;
           if (rw > 0) {
             // A slow ripple runs up the stacked chevrons; hover lifts them a little.
-            const lift = 1 + 0.08 * Math.sin(t * 2.2 - z * 9) + 0.12 * hover;
+            const lift = 1 + 0.1 * Math.sin(t * 2.2 - z * 9) + 0.15 * hover;
             sy -= rw * peak * lift * (soft((sx - w / 2) / half) / SOFT0);
           }
           if (c === 0) ctx.moveTo(sx, sy);
           else ctx.lineTo(sx, sy);
         }
         ctx.stroke();
+      }
+
+      if (arrow > 0.01) {
+        // A ring that traces itself in, and a rounded arrow that rises into it.
+        const cx = w / 2;
+        const cy = arrowY() - 3 * Math.sin(t * 2) * arrow;
+        const r = R * (1 + 0.06 * hover);
+        // Keep the strings out of the ring.
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.globalAlpha = arrow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = Math.min(1, arrow * (0.75 + 0.25 * hover));
+        if (hover > 0.01) {
+          ctx.fillStyle = color;
+          ctx.globalAlpha = 0.12 * hover * arrow;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = Math.min(1, arrow * (0.75 + 0.25 * hover));
+        }
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * arrow);
+        ctx.stroke();
+        const rise = (1 - arrow) * 10; // the arrow slides up into place
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + 10 + rise);
+        ctx.lineTo(cx, cy - 10 + rise);
+        ctx.moveTo(cx - 8, cy - 2 + rise);
+        ctx.lineTo(cx, cy - 10 + rise);
+        ctx.lineTo(cx + 8, cy - 2 + rise);
+        ctx.stroke();
+        ctx.lineCap = 'butt';
       }
       ctx.globalAlpha = 1;
     };

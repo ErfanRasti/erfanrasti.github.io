@@ -61,12 +61,11 @@ const list = [
     backdrop-filter: var(--glass-blur);
     box-shadow: var(--glass-edge), var(--shadow-1);
     cursor: pointer;
-    opacity: 0.8;
-    transition: opacity var(--dur-2) ease, transform var(--dur-2) var(--ease), color var(--dur-1) ease;
+    /* No opacity here: it would let the sharp page show through the blur. */
+    transition: transform var(--dur-2) var(--ease), color var(--dur-1) ease;
   }
 
   .kbd-hint:hover {
-    opacity: 1;
     color: var(--label);
   }
 

@@ -876,8 +876,10 @@ dialog:focus-visible {
   aspect-ratio: 1;
   border-radius: 50%;
   font-size: clamp(1.1rem, 2vw, 1.6rem);
-  background: var(--bg-elevated);
-  box-shadow: 0 0 0 1px var(--hairline), var(--shadow-2);
+  background: var(--material-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), var(--shadow-2);
 }
 
 @media (max-width: 820px) {
