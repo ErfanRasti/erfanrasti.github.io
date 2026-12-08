@@ -1218,6 +1218,16 @@ dialog:focus-visible {
     box-shadow var(--dur-2) var(--ease), transform var(--dur-2) var(--ease);
 }
 
+/* Hover previews the selected pill at half strength, with the accent text the
+   nav links use. Only on devices that hover, so a tap doesn't leave it stuck. */
+@media (hover: hover) {
+  .filters button:not([aria-pressed="true"]):hover {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--bg-elevated) 60%, transparent);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+  }
+}
+
 .filters button:active {
   transform: scale(0.96);
   transition-duration: var(--dur-1);
