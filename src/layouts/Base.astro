@@ -197,14 +197,14 @@ const nav = [
 
     <dialog class="search" data-search aria-label="Search the site">
       <div class="search__inner">
-        <p class="search__keys" aria-hidden="true">
-          <span><kbd>⌘K</kbd><kbd>/</kbd> open</span><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> go</span><span><kbd>esc</kbd> close</span>
-        </p>
         <div id="search-ui"></div>
         <p class="search__empty" data-search-empty hidden>
           Search becomes available after the site is built (<code>pnpm build</code>).
         </p>
       </div>
+      <p class="search__keys" aria-hidden="true">
+        <span><kbd>⌘K</kbd> toggle</span><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span>
+      </p>
     </dialog>
 
     <script>
@@ -322,7 +322,11 @@ const nav = [
       });
       window.addEventListener('keydown', (e) => {
         const typing = (e.target as HTMLElement)?.closest?.('input, textarea, [contenteditable]');
-        if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) {
+        if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
+          // Ctrl/⌘+K toggles: closes the search when it is already open.
+          e.preventDefault();
+          dialog?.open ? dialog.close() : openSearch();
+        } else if (e.key === '/' && !typing) {
           e.preventDefault();
           openSearch();
         }
