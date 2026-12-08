@@ -120,7 +120,8 @@
     };
 
     // Clicks on the arrow (not on links or buttons) scroll back to the top.
-    let hover = 0;
+    let hover = 0; // eased toward hoverT in draw
+    let hoverT = 0;
     const onArrow = (e: MouseEvent) =>
       end.arrow > 0.6 &&
       Math.abs(e.clientX - w / 2) < half &&
@@ -128,7 +129,7 @@
       !(e.target as Element).closest?.('a, button, input, textarea, select, summary, label, [role="button"]');
     window.addEventListener('pointermove', (e) => {
       const on = onArrow(e);
-      hover = on ? 1 : 0;
+      hoverT = on ? 1 : 0;
       root.classList.toggle('to-top', on);
     }, { passive: true });
     document.addEventListener('click', (e) => {
@@ -136,6 +137,12 @@
       root.classList.remove('to-top');
       window.scrollTo({ top: 0, behavior: reduce.matches ? 'auto' : 'smooth' });
     });
+
+    // Arrow profile: a chevron with a rounded tip and soft shoulders (a
+    // softplus of 1 - smooth|u|), 1 at the center, easing to 0 past |u| = 1.
+    const S = 0.09;
+    const soft = (u: number) => S * Math.log1p(Math.exp((1 - Math.sqrt(u * u + 0.05)) / S));
+    const SOFT0 = soft(0);
 
     const surface = (x: number, z: number, t: number) =>
       0.55 * Math.sin(1.6 * x + 2.4 * z + 0.5 * t) +
@@ -150,6 +157,7 @@
       ptr.on += (ptr.ton - ptr.on) * ease;
       end.fade += (end.tf - end.fade) * ease;
       end.arrow += (end.ta - end.arrow) * 0.14;
+      hover += (hoverT - hover) * 0.15;
       const { fade, arrow } = end;
 
       // Camera: the horizon tilts and the field shifts slightly with the pointer.
@@ -188,7 +196,11 @@
           }
           const sx = w / 2 + (x + camX * (1 - persp)) * (w / 2 / SPAN) * 1.25 * persp;
           let sy = baseY - y * amp * persp;
-          if (rw > 0) sy -= rw * peak * Math.max(0, 1 - Math.abs(sx - w / 2) / half);
+          if (rw > 0) {
+            // A slow ripple runs up the stacked chevrons; hover lifts them a little.
+            const lift = 1 + 0.08 * Math.sin(t * 2.2 - z * 9) + 0.12 * hover;
+            sy -= rw * peak * lift * (soft((sx - w / 2) / half) / SOFT0);
+          }
           if (c === 0) ctx.moveTo(sx, sy);
           else ctx.lineTo(sx, sy);
         }

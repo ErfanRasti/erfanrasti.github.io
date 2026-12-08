@@ -29,8 +29,10 @@
   --gold: #b7791f;
   --gold-soft: rgb(238 172 2 / 0.12);
 
-  --material: rgb(251 251 253 / 0.72);
-  --material-strong: rgb(255 255 255 / 0.82);
+  --material: rgb(251 251 253 / 0.55);
+  --material-strong: rgb(255 255 255 / 0.6);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.75), inset 0 0 0 1px var(--hairline);
+  --glass-blur: blur(22px) saturate(180%);
 
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.02);
   --shadow-2: 0 2px 8px rgb(0 0 0 / 0.04), 0 12px 32px rgb(0 0 0 / 0.07);
@@ -69,8 +71,9 @@
   --accent-contrast: #0b0b0c;
   --gold: #f5c04a;
   --gold-soft: rgb(245 192 74 / 0.14);
-  --material: rgb(22 22 24 / 0.7);
-  --material-strong: rgb(28 28 30 / 0.82);
+  --material: rgb(22 22 24 / 0.5);
+  --material-strong: rgb(30 30 34 / 0.58);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 1px var(--hairline);
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5);
   --shadow-2: 0 2px 10px rgb(0 0 0 / 0.5), 0 14px 36px rgb(0 0 0 / 0.45);
   --shadow-3: 0 6px 18px rgb(0 0 0 / 0.55), 0 28px 64px rgb(0 0 0 / 0.55);
@@ -234,20 +237,49 @@ dialog:focus-visible {
 }
 
 /* ---------- Navigation: translucent floating material ---------- */
+/* Floating pill. The glass is on ::before, so the nav itself is not a backdrop
+   root and the dropdowns inside it blur the page, not just the bar. */
 .nav {
   position: fixed;
-  inset: 0 0 auto 0;
+  top: 10px;
+  left: 0;
+  right: 0;
   z-index: 50;
+  width: min(calc(100% - 1.5rem), calc(var(--container) + 3rem));
   height: var(--nav-h);
-  background: var(--material);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid transparent;
-  transition: border-color var(--dur-2) ease, background-color var(--dur-2) ease;
+  margin-inline: auto;
+  border-radius: 999px;
+  transition: top 420ms var(--ease), width 420ms var(--ease);
 }
 
+.nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--material);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), var(--shadow-1);
+  transition: box-shadow 420ms var(--ease), background-color 420ms ease;
+}
+
+/* Scrolled: the pill tightens, rises a little and lifts off the page. */
 .nav[data-scrolled="true"] {
-  border-bottom-color: var(--hairline);
+  top: 6px;
+  width: min(calc(100% - 1rem), calc(var(--container) + 1rem));
+}
+
+.nav[data-scrolled="true"]::before {
+  background: var(--material-strong);
+  box-shadow: var(--glass-edge), var(--shadow-2);
+}
+
+.nav > .container {
+  width: 100%;
+  max-width: none;
+  padding-inline: 1.1rem 0.6rem;
 }
 
 .nav__inner {
@@ -299,6 +331,11 @@ dialog:focus-visible {
   color: var(--label);
   background: var(--fill-2);
   text-decoration: none;
+}
+
+/* The <nav> wrapper fills the free space so the links sit by the actions. */
+.nav__inner > nav {
+  flex: 1;
 }
 
 .nav__actions {
@@ -355,14 +392,14 @@ dialog:focus-visible {
 /* Mobile sheet: emerges from the navbar it belongs to */
 .nav__sheet {
   position: fixed;
-  inset: var(--nav-h) 0 auto 0;
+  inset: calc(var(--nav-h) + 18px) 0.75rem auto 0.75rem;
   z-index: 49;
-  padding: 0.5rem var(--gutter) 1.25rem;
+  padding: 0.5rem 1rem 1rem;
+  border-radius: 24px;
   background: var(--material-strong);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
-  backdrop-filter: saturate(180%) blur(24px);
-  border-bottom: 1px solid var(--hairline);
-  box-shadow: var(--shadow-2);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), var(--shadow-2);
   transform-origin: top center;
   transform: translateY(-8px);
   opacity: 0;
@@ -472,7 +509,7 @@ dialog:focus-visible {
 }
 
 .btn--secondary {
-  background: color-mix(in srgb, var(--material-strong) 55%, transparent);
+  background: var(--material-strong);
   color: var(--label);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
@@ -613,7 +650,9 @@ dialog:focus-visible {
   letter-spacing: -0.01em;
   color: var(--label-2);
   background: var(--material-strong);
-  box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), var(--shadow-1);
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--dur-2) var(--ease), color var(--dur-1) ease, box-shadow var(--dur-2) var(--ease);
 }
@@ -771,7 +810,7 @@ dialog:focus-visible {
   height: 44px;
   border-radius: 999px;
   color: var(--label-2);
-  background: color-mix(in srgb, var(--material-strong) 55%, transparent);
+  background: var(--material-strong);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   box-shadow: inset 0 0 0 1px var(--hairline);
@@ -1634,14 +1673,14 @@ dialog:focus-visible {
   border-radius: var(--r-lg);
   color: var(--label);
   background: var(--material-strong);
-  -webkit-backdrop-filter: saturate(180%) blur(30px);
-  backdrop-filter: saturate(180%) blur(30px);
-  box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-3);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), var(--shadow-3);
   overflow: auto;
   --pagefind-ui-scale: 0.8;
   --pagefind-ui-primary: var(--accent);
   --pagefind-ui-text: var(--label);
-  --pagefind-ui-background: var(--bg-elevated);
+  --pagefind-ui-background: color-mix(in srgb, var(--bg-elevated) 55%, transparent);
   --pagefind-ui-border: var(--hairline);
   --pagefind-ui-tag: var(--fill-2);
   --pagefind-ui-border-width: 1px;
@@ -1739,7 +1778,8 @@ dialog:focus-visible {
   .drawer__panel,
   .card,
   .section--grouped,
-  .nav,
+  .nav::before,
+  .open-btn,
   .nav__sheet,
   .btn--secondary,
   .social,
@@ -1799,9 +1839,9 @@ dialog:focus-visible {
   padding: 0.6rem;
   border-radius: 18px;
   background: var(--material-strong);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  box-shadow: inset 0 0 0 1px var(--hairline), 0 12px 32px rgb(0 0 0 / 0.18);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), 0 12px 32px rgb(0 0 0 / 0.18);
   opacity: 0;
   visibility: hidden;
   transform: scale(0.94) translateY(-4px);
@@ -1884,6 +1924,8 @@ dialog:focus-visible {
   font-size: 0.7rem;
   color: var(--label-3);
   background: var(--material-strong);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border-top: 1px solid var(--hairline);
 }
 
