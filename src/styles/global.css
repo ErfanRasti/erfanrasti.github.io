@@ -562,8 +562,11 @@ dialog:focus-visible {
   padding-block: clamp(4.5rem, 10vw, 8rem);
 }
 
+/* Liquid glass: grouped sections and cards blur the waves behind them. */
 .section--grouped {
-  background: color-mix(in srgb, var(--bg-grouped) 80%, transparent);
+  background: color-mix(in srgb, var(--bg-grouped) 62%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
 }
 
 .section__head {
@@ -760,7 +763,9 @@ dialog:focus-visible {
 /* ---------- Cards (light material) ---------- */
 .card {
   position: relative;
-  background: var(--bg-elevated);
+  background: color-mix(in srgb, var(--bg-elevated) 70%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
   border-radius: var(--r-lg);
   box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1);
 }
@@ -1819,6 +1824,8 @@ dialog:focus-visible {
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .card,
+  .section--grouped,
   .nav,
   .nav__sheet,
   .btn--secondary,

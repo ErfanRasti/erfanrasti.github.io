@@ -261,6 +261,14 @@ const data = JSON.stringify({ nodes, level, edges });
           if (n.level !== lvl) continue;
           const k = near(n.x, n.y);
           const hub = lvl === 0;
+          if (hub && k > 0) {
+            // Main heads shine as the cursor comes near.
+            ctx.globalAlpha = 0.22 * k;
+            ctx.fillStyle = accent;
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, 8 + 7 * k, 0, Math.PI * 2);
+            ctx.fill();
+          }
           ctx.globalAlpha = Math.min(1, DOT_ALPHA[lvl] + 0.5 * k);
           ctx.fillStyle = accent;
           ctx.beginPath();
@@ -269,7 +277,7 @@ const data = JSON.stringify({ nodes, level, edges });
 
           const alpha = Math.min(1, LABEL_ALPHA[lvl] + (lvl === 2 ? 0.9 : 0.5) * k);
           if (alpha < 0.02) continue;
-          ctx.font = `${FONT[lvl]} system-ui, -apple-system, sans-serif`;
+          ctx.font = `${hub && k > 0.35 ? '700 14px' : FONT[lvl]} system-ui, -apple-system, sans-serif`;
           ctx.globalAlpha = alpha;
           const x = n.x + (hub ? 9 : 5);
           if (lvl === 1) {

@@ -132,6 +132,7 @@ export const profile = {
       { value: '2 IEEE', label: 'Papers', detail: 'on 5G network energy saving: IEEE Transactions on Mobile Computing and IEEE IKT 2025' },
       { value: '39.4 dB', label: 'Focusing contrast', detail: 'acoustic metasurface inverse design at GeePs, confirmed in COMSOL (40.3 dB)' },
       { value: '4+ yrs', label: 'Wireless research', detail: 'LTE-Advanced, 5G, 5G-Advanced and Cell-Free Massive MIMO' },
+      { value: '1,400+', label: 'Contributions / year', detail: 'on GitHub, across research code, teaching material and open source' },
       { value: '65+★', label: 'Open source', detail: 'across my GitHub repositories (dotfiles 45★, Arch setup 16★, DSP lab, ML projects); 8 upstream fixes in noctalia (12k+★)' },
     ],
   },

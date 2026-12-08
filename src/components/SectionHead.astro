@@ -40,17 +40,9 @@ const Heading = standalone ? 'h1' : 'h2';
   </header>
   {
     !standalone && (
-      <a
-        class="open-btn"
-        href={href}
-        target="_blank"
-        rel="noopener"
-        data-open-window
-        aria-label={`Open ${title} in a new window`}
-        title="Open in a new window"
-      >
+      <a class="open-btn" href={href} aria-label={`Open the ${title} page`} title="Open this section on its own page">
         <span>Open</span>
-        <Icon name="window" />
+        <Icon name="arrow-right" />
       </a>
     )
   }

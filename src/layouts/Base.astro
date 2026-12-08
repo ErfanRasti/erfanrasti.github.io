@@ -280,21 +280,6 @@ const nav = [
         if (accentRoot && !accentRoot.contains(e.target as Node)) setPanel(false);
       });
 
-      // --- "Open" buttons open the section in a real new window ---
-      document.querySelectorAll<HTMLAnchorElement>('[data-open-window]').forEach((a) => {
-        a.addEventListener('click', (e) => {
-          // Let modified clicks (new tab, etc.) behave normally.
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-          e.preventDefault();
-          const w = Math.min(1180, screen.availWidth - 80);
-          const h = Math.min(900, screen.availHeight - 80);
-          const left = Math.max(0, (screen.availWidth - w) / 2);
-          const top = Math.max(0, (screen.availHeight - h) / 2);
-          const win = window.open(a.href, '_blank', `popup=yes,width=${w},height=${h},left=${left},top=${top}`);
-          if (win) win.opener = null;
-          else window.location.assign(a.href); // popup blocked: just navigate
-        });
-      });
 
       // --- Navbar hairline appears only when content scrolls under it ---
       const navEl = document.querySelector<HTMLElement>('[data-nav]');
