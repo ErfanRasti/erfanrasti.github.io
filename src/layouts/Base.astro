@@ -5,6 +5,7 @@ import WaveBackground from '../components/WaveBackground.astro';
 import Loader from '../components/Loader.astro';
 import Shortcuts from '../components/Shortcuts.astro';
 import { profile } from '../data/profile';
+import { cvLinks } from '../data/cv-links';
 
 interface Props {
   title?: string;
@@ -43,7 +44,7 @@ const nav = [
   { label: 'Awards', href: '/#awards' },
   { label: 'Description', href: '/#description' },
   { label: 'Portfolio', href: profile.portfolio, external: true },
-  { label: 'CV', href: '/uploads/resume.pdf', external: true },
+  { label: 'CV', href: cvLinks.full, external: true },
 ];
 ---
 
@@ -189,7 +190,7 @@ const nav = [
         <ul class="footer__links">
           <li><a href="/projects/">Projects</a></li>
           <li><a href="/publications/">Publications</a></li>
-          <li><a href="/uploads/resume.pdf" target="_blank" rel="noopener">CV</a></li>
+          <li><a href={cvLinks.full} target="_blank" rel="noopener">CV</a></li>
           <li><a href={`mailto:${profile.email}`}>Email</a></li>
         </ul>
       </div>

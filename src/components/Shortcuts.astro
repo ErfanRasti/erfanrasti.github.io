@@ -4,6 +4,8 @@
  * listing them. Search (Cmd/Ctrl+K and "/") and Escape are handled in
  * Base.astro; the keys here reuse the existing theme, accent and search buttons.
  */
+import { cvLinks } from '../data/cv-links';
+
 const sections = ['Bio', 'Highlights', 'Papers', 'Experience', 'Projects', 'Skills', 'Awards', 'Description'];
 const list = [
   { keys: ['⌘', 'K'], alt: ['/'], label: 'Search' },
@@ -16,7 +18,7 @@ const list = [
 ];
 ---
 
-<button class="kbd-hint" type="button" data-shortcuts-open aria-haspopup="dialog" title="Keyboard shortcuts">
+<button class="kbd-hint" type="button" data-shortcuts-open data-cv={cvLinks.full} aria-haspopup="dialog" title="Keyboard shortcuts">
   <kbd>?</kbd><span>Shortcuts</span>
 </button>
 
@@ -173,7 +175,10 @@ const list = [
       const sw = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-accent-value]'));
       const i = sw.findIndex((s) => s.getAttribute('aria-checked') === 'true');
       sw[(i + 1) % sw.length]?.click();
-    } else if (k === 'c') window.open('/uploads/resume.pdf', '_blank', 'noopener');
+    } else if (k === 'c') {
+      const cv = document.querySelector<HTMLElement>('[data-shortcuts-open]')?.dataset.cv || '/uploads/resume.pdf';
+      window.open(cv, '_blank', 'noopener');
+    }
     else if (k >= '1' && k <= '8' && k.length === 1) {
       const id = SECTIONS[Number(k) - 1];
       const el = document.getElementById(id);

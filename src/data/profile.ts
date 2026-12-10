@@ -5,6 +5,7 @@
  */
 
 import cvMeta from './cv.json';
+import { cvLinks } from './cv-links';
 
 const pages = (n: number | null) => (n ? `${n} ${n === 1 ? 'page' : 'pages'}` : 'PDF');
 
@@ -61,13 +62,13 @@ export const profile = {
     {
       label: 'Download CV',
       sub: `Full CV · ${pages(cvMeta.full.pages)} · ${cvMeta.full.label}`,
-      url: '/uploads/resume.pdf',
+      url: cvLinks.full,
       primary: true,
     },
     {
       label: 'One-Page CV',
       sub: `Summary · ${pages(cvMeta.onePage.pages)} · ${cvMeta.onePage.label}`,
-      url: '/uploads/resume-one-page.pdf',
+      url: cvLinks.onePage,
       primary: false,
     },
   ],

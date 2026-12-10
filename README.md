@@ -19,10 +19,15 @@ The CVs are not edited here. On every deploy, [`scripts/fetch-cv.mjs`](scripts/f
 `public/uploads/`, and writes the month and page count to `src/data/cv.json` for the button labels.
 If it can't reach that repo, it warns (also on the run's summary page) and the committed copies are used.
 
-The deploy runs on every push to `main` and every hour (at :17). The hourly runs compare the fetched
-PDFs with the ones on the live site and stop before building when nothing changed, so a new CV shows up
-within about an hour of pushing it to the CV repo. For it right away, run the workflow by hand
+The deploy runs on every push to `main` and every 30 minutes (on the hour and half hour, e.g. 13:00, 13:30). The scheduled runs compare
+the fetched PDFs with the ones on the live site and stop before building when nothing changed. GitHub runs
+schedules on a best-effort basis and skips some when busy, so a new CV usually shows up within an hour of
+pushing it to the CV repo. For it right away, run the workflow by hand
 (Actions → *Deploy website to GitHub Pages* → *Run workflow*).
+
+Every CV link carries a fingerprint of the file (`/uploads/resume.pdf?v=…`, from
+[`src/data/cv-links.ts`](src/data/cv-links.ts)), so a new CV gets a new URL and browsers never show a
+cached old copy.
 
 **One-time setup** (one read-only token, nothing else)
 
