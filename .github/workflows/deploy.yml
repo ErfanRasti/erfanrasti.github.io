@@ -9,10 +9,11 @@ on:
     branches: ['main']
   # Allows you to run this workflow manually from the Actions tab on GitHub
   workflow_dispatch:
-  # Pick up new CVs from the CV repo every hour (see README → "CV sync").
+  # Pick up new CVs from the CV repo every 30 minutes, on the hour and half hour
+  # (see README → "CV sync").
   # These runs stop early when the CVs match the live site.
   schedule:
-    - cron: '17 * * * *'
+    - cron: '0,30 * * * *'
 
 # Provide permission to clone the repo and deploy it to GitHub Pages
 permissions:
